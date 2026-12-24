@@ -1,4 +1,4 @@
-# 知序 · Zhixu
+﻿# 知序 · Zhixu
 
 > **知其理，明其序。**
 > 免费开源、离线优先、真实联网核验的公务员考试 AI 综合学习 App。
@@ -102,8 +102,8 @@ GRADLE_USER_HOME=D:\AgentCache\gradle JAVA_HOME=D:\dev\jdk17 ./gradlew assembleD
 
 ## 五、版本检查更新说明
 
-- 入口：**「我的 → 版本与更新 → 检查新版本」**。
-- 数据源：从 `package.json` 的 `zhixu.repoUrl`（默认 `https://github.com/luo173176/zhixu`）调用 GitHub Releases API（`releases/latest`，开启预发布开关时读取 `releases` 列表），按语义版本（semver，支持 `v` 前缀与 Beta/RC 预发布排序）与当前 `package.json.version` 比较。
+- 入口：**「我的 → 版本与更新 → 检查新版本」**（安卓真机实测运行截图见 docs/screenshots/09-update-check.png）。
+- 数据源：从 `package.json` 的 `zhixu.repoUrl`（默认 `https://github.com/luo173176/zhixu`）读取仓库。默认调用 GitHub Releases REST API（`releases/latest`，开启预发布开关时读取 `releases` 列表）；若 API 遇到限流或 `api.github.com` 域名网络/DNS 不可达，自动回退到 `github.com` 主域名的公开 `releases.atom` 订阅源（备用源无二进制直链时不猜测 APK 链接，引导打开 Release 页面下载）。按语义版本（semver，支持 `v` 前缀与 Beta/RC 预发布排序）与当前 `package.json.version` 比较。
 - 行为：
   - 启动时默认**每天最多一次静默检查**最新正式版（24 小时缓存），不弹窗打扰；若发现新版本，底部「我的」标签显示红点提示。
   - 手动点击立即联网检查，展示最新版本号、发布时间与更新日志；若有新版可点击「浏览器下载 APK」（打开外部浏览器下载 Release 中的 `.apk` 附件，不会自动替换安装）或查看 Release 页面。
@@ -123,7 +123,7 @@ GRADLE_USER_HOME=D:\AgentCache\gradle JAVA_HOME=D:\dev\jdk17 ./gradlew assembleD
 
 ## 七、已完成的测试与真实验证摘要（v1.1.0）
 
-- **Vitest 单元与集成测试**：**51 项全部通过**（计时可靠性、AI 服务错误码/超时/流式/JSON/故障切换/日志脱敏、搜索插件解析/429 Retry-After/熔断/质量不足切换、任务调度端到端与搜索失败拦截、备份剥离 Key 与恢复，以及审查回归专项 7 项、检查更新单测 5 项）。
+- **Vitest 单元与集成测试**：**52 项全部通过**（计时可靠性、AI 服务错误码/超时/流式/JSON/故障切换/日志脱敏、搜索插件解析/429 Retry-After/熔断/质量不足切换、任务调度端到端与搜索失败拦截、备份剥离 Key 与恢复，以及审查回归专项 7 项、检查更新与 Atom 回退单测 6 项）。
 - **真实 API 测试（非 Mock）**：首轮 9/9 通过（本机 Magpie 非流式/流式/逻辑题自检、免 Key Firecrawl 搜索与提取、Bing RSS、Tavily/Exa/Linkup/SerpAPI 无效 Key 真实 401/403、Tavily 无效 Key 编排器自动切 Firecrawl 备用返回真实结果、时政日报端到端真实检索+AI 生成并保存引用）。
 - **Playwright Web E2E**：**5 组全通过**（首次启动弹窗与真实仓库地址/贴纸排序隐藏持久化/深色模式、行测默认五大类与计时快捷开始、申论一屏无需滚动且多次进入片段完整与中断恢复、六模块跳转/渠道增删/退役标注/备份下载恢复、检查新版本检测与红点与下载确认与限流降级）。
 - **代码审查修复（v1.1.0）**：完成全量双轴审查（报告见 [docs/09-代码审查报告.md](docs/09-代码审查报告.md)），P0（同模块并发覆盖/事务）与全部 P1、高价值 P2 已修复并附回归测试；新增检查更新功能与 GitHub Releases 发版闭环。

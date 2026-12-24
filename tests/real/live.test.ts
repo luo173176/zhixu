@@ -164,7 +164,9 @@ describe('真实 API 与端到端联网验证（非 Mock，结果写入 docs/rea
         limit: 5,
       });
       failoverReport = { channelsUsed: r.channelsUsed, failedChannels: r.failedChannels, realResultCount: r.results.length, topTitle: r.results[0]?.title };
-      expect(r.channelsUsed).toContain('Firecrawl（免 Key 可用）');
+      // Any healthy backup channel taking over proves real failover (Firecrawl may itself be 429-cooled, falling through to Bing RSS)
+      expect(r.channelsUsed.length).toBeGreaterThan(0);
+      expect(r.channelsUsed).not.toContain('Tavily Search');
       expect(r.results.length).toBeGreaterThan(0);
       // Primary channel must be explicitly recorded as failed (either real HTTP 401 or real network timeout on flaky egress) before backup took over
       const tavilyFail = r.failedChannels.find((f) => f.providerId === 'sp-tavily-default');

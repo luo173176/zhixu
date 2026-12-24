@@ -85,12 +85,13 @@ export function UpdateCheckerCard() {
         {info && (
           <span>最新版本：<strong className="text-ink font-mono">{info.tagName}</strong></span>
         )}
-        {info && (
+        {info && !error && (
           <Badge tone={info.hasUpdate ? 'cinnabar' : 'accent'}>{info.hasUpdate ? '发现新版本' : '已是最新版本'}</Badge>
         )}
+        {info && error && <Badge tone="soft">下方为上次缓存记录（本次检查未完成）</Badge>}
       </div>
 
-      {info?.hasUpdate && (
+      {info?.hasUpdate && !error && (
         <div className="rounded-xl bg-cinnabar-soft p-3 space-y-2" data-testid="update-available-box">
           <div className="font-semibold text-cinnabar">
             可升级至 {info.tagName}（{info.releaseName}）
@@ -123,6 +124,7 @@ export function UpdateCheckerCard() {
         <p className="text-muted text-[11px] flex items-center gap-1">
           <CheckCircle2 size={12} className="text-accent" />
           上次检查：{new Date(info.checkedAt).toLocaleString('zh-CN', { hour12: false })}
+          {info.sourceLabel ? ` · 来源：${info.sourceLabel}` : ''}
         </p>
       )}
 
