@@ -1,0 +1,56 @@
+{
+  "name": "zhixu",
+  "private": true,
+  "version": "1.1.0",
+  "description": "知序 —— 知其理，明其序。免费开源的 AI 驱动公务员考试学习 App",
+  "type": "module",
+  "license": "MIT",
+  "zhixu": {
+    "appName": "知序",
+    "slogan": "知其理，明其序。",
+    "license": "MIT",
+    "licenseStatus": "MIT License，见 LICENSE 文件",
+    "repoUrl": "https://github.com/luo173176/zhixu",
+    "repoUrlIsPlaceholder": false,
+    "repoNote": "官方开源仓库。"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:unit": "vitest run tests/unit tests/integration",
+    "test:real": "vitest run tests/real --reporter=verbose",
+    "test:e2e": "playwright test",
+    "verify:apis": "tsx scripts/verify-apis.ts",
+    "cap:sync": "npm run build && cap sync android",
+    "apk:debug": "npm run build && cap sync android && cd android && gradlew.bat assembleDebug"
+  },
+  "dependencies": {
+    "@capacitor/app": "^6.0.2",
+    "@capacitor/core": "^6.2.0",
+    "dexie": "^4.0.11",
+    "dexie-react-hooks": "^1.1.7",
+    "lucide-react": "^0.468.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "zod": "^3.24.1"
+  },
+  "devDependencies": {
+    "@capacitor/android": "^6.2.0",
+    "@capacitor/cli": "^6.2.0",
+    "@playwright/test": "^1.49.1",
+    "@tailwindcss/vite": "^4.0.3",
+    "@types/node": "^22.10.5",
+    "@types/react": "^19.0.3",
+    "@types/react-dom": "^19.0.2",
+    "@vitejs/plugin-react": "^4.3.4",
+    "fake-indexeddb": "^6.0.0",
+    "tailwindcss": "^4.0.3",
+    "tsx": "^4.19.2",
+    "typescript": "~5.7.2",
+    "vite": "^6.0.7",
+    "vitest": "^3.0.5"
+  }
+}

@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="112" fill="#2F5D50"/>
+  <rect x="28" y="28" width="456" height="456" rx="92" fill="none" stroke="#E8F0EB" stroke-opacity="0.18" stroke-width="6"/>
+  <text x="256" y="346" text-anchor="middle" font-family="'Songti SC','STSong','Noto Serif SC',SimSun,serif" font-size="272" font-weight="700" fill="#F6F4EF">知</text>
+  <circle cx="398" cy="392" r="26" fill="#D9B56A"/>
+</svg>
