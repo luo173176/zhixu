@@ -1,6 +1,4 @@
-import React, { useState } from 'react';
-import { useLiveQuery } from 'dexie-react-hooks';
-import { db } from '../../db/database';
+import { useState } from 'react';
 import { useDailyModule } from '../../hooks/useDailyModule';
 import { DailyModuleShell } from '../../components/ModuleShell';
 import { Badge } from '../../components/Shared';
@@ -12,7 +10,6 @@ import { AuthoritySources } from './IdiomPage';
 export default function FablePage() {
   const m = useDailyModule('fable');
   const { toast } = useApp();
-  const [tab, setTab] = useState<'today' | 'history'>('today');
   const [customConcept, setCustomConcept] = useState('');
   const [customField, setCustomField] = useState('经济学');
 
@@ -25,8 +22,7 @@ export default function FablePage() {
         topicOverride: concept ? { concept, field: field || customField || '经济学' } : undefined,
       });
       if (r) {
-        setTab('today');
-        toast(useSearch && concept ? `已联网核查资料并生成「${concept}」寓言` : '已生成今日概念寓言');
+        toast(useSearch && concept ? `已联网核查资料并生成「${concept}」寓言` : '已生成概念寓言');
       }
     } catch (e: any) {
       toast(`生成失败：${String(e.message).slice(0, 90)}`);
@@ -48,31 +44,30 @@ export default function FablePage() {
       onGenerate={() => runGen(false)}
       favoriteTitle={c ? `概念寓言：${c.concept}` : undefined}
       favoriteSubtitle={c?.explanation.slice(0, 40)}
-      extraHeaderActions={
-        <div className="ml-auto flex gap-1.5">
-          <button className={`px-2.5 py-1 rounded-full text-xs ${tab === 'today' ? 'bg-accent' : 'btn-ghost'}`} onClick={() => setTab('today')}>今日寓言</button>
-          <button className={`px-2.5 py-1 rounded-full text-xs ${tab === 'history' ? 'bg-accent' : 'btn-ghost'}`} onClick={() => setTab('history')}>历史</button>
-        </div>
-      }
+      historyCount={m.historyCount}
+      isViewingHistory={m.isViewingHistory}
+      prevHistoryId={m.prevHistoryId}
+      nextHistoryId={m.nextHistoryId}
+      onSelectHistory={(id) => { if (id) m.viewHistory(id); }}
+      onBackToLatest={() => m.viewHistory(null)}
     >
-      {tab === 'today' && c && (
-        <div className="space-y-3">
-          <div className="surface-card p-5">
-            <div className="flex flex-wrap items-center gap-2 mb-2">
+      {c && (
+        <div className="space-y-4">
+          <div className="surface-card p-5" data-testid="fable-story-card">
+            <div className="flex flex-wrap items-center gap-2 mb-3">
               <Badge tone="accent">{c.field}</Badge>
               {m.record!.sourceRefs.length > 0 && <Badge>附 {m.record!.sourceRefs.length} 份专业资料核查</Badge>}
             </div>
-            <h2 className="text-2xl font-serif-zh font-bold">{c.concept}</h2>
-            <div className="mt-5 rounded-2xl bg-soft p-5 border border-line">
-              <div className="text-center font-serif-zh font-bold text-base mb-3">寓言 · {c.storyTitle}</div>
-              <p className="font-serif-zh text-[15px] leading-loose text-ink">{c.story}</p>
-            </div>
+            <h2 className="font-serif-zh font-bold text-xl leading-snug">{c.storyTitle}</h2>
+            <p className="mt-4 font-serif-zh text-base leading-loose text-ink">{c.story}</p>
+            <p className="mt-5 pt-4 border-t border-line text-xs text-muted">先读故事想一想：它对应的是哪个概念？往下看揭晓 ↓</p>
           </div>
 
-          <div className="surface-card p-5 space-y-4 text-xs leading-relaxed">
-            <div>
-              <div className="font-semibold text-sm text-accent mb-1">概念解释</div>
-              <p className="text-secondary">{c.explanation}</p>
+          <div className="surface-card p-5 space-y-4 text-xs leading-relaxed" data-testid="fable-concept-card">
+            <div className="pb-3 border-b border-line">
+              <div className="font-semibold text-xs text-accent mb-1.5">概念揭晓 · 概念解释</div>
+              <h3 className="text-2xl font-serif-zh font-bold text-ink">{c.concept}</h3>
+              <p className="text-sm text-secondary leading-relaxed mt-2.5">{c.explanation}</p>
             </div>
             <div>
               <div className="font-semibold text-sm text-accent mb-2">故事与概念的对应关系</div>
@@ -122,54 +117,6 @@ export default function FablePage() {
           </div>
         </div>
       )}
-      {tab === 'history' && (
-        <SimpleContentHistory
-          moduleId="fable"
-          renderSummary={(content: any) => ({ title: content.concept, body: content.story, sub: `${content.field} · ${content.storyTitle}` })}
-          renderDetail={(content: any) => (
-            <div className="space-y-1.5 text-secondary">
-              <p><strong>寓言：</strong>{content.story}</p>
-              <p><strong>解释：</strong>{content.explanation}</p>
-              <p><strong>现实应用：</strong>{content.realLifeApplication}</p>
-              <p><strong>公考价值：</strong>{content.examValue}</p>
-            </div>
-          )}
-        />
-      )}
     </DailyModuleShell>
-  );
-}
-
-export function SimpleContentHistory({ moduleId, renderSummary, renderDetail }: { moduleId: any; renderSummary: (c: any) => { title: string; body: string; sub: string }; renderDetail?: (c: any) => React.ReactNode }) {
-  const [expandedId, setExpandedId] = useState<string | null>(null);
-  const all = useLiveQuery(async () => {
-    const rows = await db.dailyContents.where('moduleId').equals(moduleId).toArray();
-    return rows.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-  }, [moduleId]);
-  return (
-    <div className="space-y-2.5">
-      {!all?.length ? (
-        <div className="surface-card p-6 text-center text-xs text-muted">暂无历史生成记录</div>
-      ) : (
-        all.map((r) => {
-          const s = renderSummary(r.content);
-          return (
-            <div key={r.id} className="surface-card p-4 text-xs cursor-pointer" onClick={() => setExpandedId(expandedId === r.id ? null : r.id)}>
-              <div className="flex justify-between items-center">
-                <span className="font-semibold text-sm text-ink">{s.title}</span>
-                <Badge>{r.dateKey} · v{r.version}</Badge>
-              </div>
-              <p className="text-muted mt-1">{s.sub}</p>
-              {expandedId !== r.id && <p className="text-secondary mt-2 leading-relaxed line-clamp-2">{s.body}</p>}
-              {expandedId === r.id && (
-                <div className="mt-3 pt-3 border-t border-line space-y-2 leading-relaxed" onClick={(e) => e.stopPropagation()}>
-                  {renderDetail ? renderDetail(r.content) : <p className="text-secondary whitespace-pre-line">{s.body}</p>}
-                </div>
-              )}
-            </div>
-          );
-        })
-      )}
-    </div>
   );
 }

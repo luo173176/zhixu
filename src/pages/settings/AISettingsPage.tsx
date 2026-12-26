@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { Plus, Trash2, Edit3, Eye, EyeOff, CheckCircle2, XCircle } from 'lucide-react';
 import { db } from '../../db/database';
-import { PageHeader, Badge, Modal } from '../../components/Shared';
+import { PageHeader, Badge, Modal, confirmDialog } from '../../components/Shared';
 import { useApp } from '../../context/AppContext';
 import { aiService } from '../../services/ai/aiService';
 import { makeModel } from '../../services/seed';
@@ -93,7 +93,7 @@ export default function AISettingsPage() {
                 className="btn-ghost px-2.5 py-1.5 ml-auto"
                 aria-label={`删除${p.name}`}
                 onClick={async () => {
-                  if (window.confirm(`确定删除 AI 渠道「${p.name}」？`)) await db.aiProviders.delete(p.id);
+                  if (await confirmDialog({ title: '删除 AI 渠道？', message: `确定删除 AI 渠道「${p.name}」吗？保存的 API Key 也会一并移除。`, confirmText: '删除', destructive: true })) await db.aiProviders.delete(p.id);
                 }}
               >
                 <Trash2 size={13} className="text-cinnabar" />

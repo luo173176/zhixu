@@ -35,6 +35,12 @@ export default function NewsPage() {
       onGenerate={() => triggerRefresh()}
       favoriteTitle={report ? `时政日报 ${m.record!.dateKey}：${report.overview.slice(0, 24)}` : undefined}
       favoriteSubtitle={report ? `精选 ${report.items.length} 条` : undefined}
+      historyCount={m.historyCount}
+      isViewingHistory={m.isViewingHistory}
+      prevHistoryId={m.prevHistoryId}
+      nextHistoryId={m.nextHistoryId}
+      onSelectHistory={(id) => { if (id) m.viewHistory(id); }}
+      onBackToLatest={() => m.viewHistory(null)}
     >
       {report && (
         <div className="space-y-4">

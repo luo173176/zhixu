@@ -125,10 +125,10 @@ GRADLE_USER_HOME=D:\AgentCache\gradle JAVA_HOME=D:\dev\jdk17 ./gradlew assembleD
 
 ## 七、已完成的测试与真实验证摘要（v1.1.0）
 
-- **Vitest 单元与集成测试**：**55 项全部通过**（计时可靠性、AI 服务错误码/超时/流式/JSON/故障切换/日志脱敏、搜索插件解析/429 Retry-After/熔断/质量不足切换、任务调度端到端与搜索失败拦截、备份剥离 Key 与恢复、审查回归 7 项、检查更新 6 项，以及 Apple HIG 视觉可访问性守护 3 项）。
+- **Vitest 单元与集成测试**：**59 项全部通过**（计时可靠性、AI 服务错误码/超时/流式/JSON/故障切换/日志脱敏、搜索插件解析/429 Retry-After/熔断/质量不足切换、任务调度端到端与搜索失败拦截、备份剥离 Key 与恢复、审查回归 7 项、检查更新 6 项，以及 Apple HIG 视觉可访问性守护 3 项）。
 - **Apple Design 改版（v1.2.0）**：按 HIG 全面重做语义色板（文字对比度全部 ≥4.5:1）、`rem` 字号阶梯（最小 ≥11px，正文 15–17px）、44px 图标触控区、悬浮玻璃胶囊 Tab Bar 与 Sheet 弹窗，重绘「三简成序」矢量应用图标；设计审查文档见 [docs/10-Apple设计审查与改版方案.md](docs/10-Apple设计审查与改版方案.md)。
 - **真实 API 测试（非 Mock）**：首轮 9/9 通过（本机 Magpie 非流式/流式/逻辑题自检、免 Key Firecrawl 搜索与提取、Bing RSS、Tavily/Exa/Linkup/SerpAPI 无效 Key 真实 401/403、Tavily 无效 Key 编排器自动切 Firecrawl 备用返回真实结果、时政日报端到端真实检索+AI 生成并保存引用）。
-- **Playwright Web E2E**：**6 组全通过**（首次启动弹窗与真实仓库地址/贴纸排序隐藏持久化/深色模式、行测默认五大类与计时快捷开始、申论一屏无需滚动且多次进入片段完整与中断恢复、六模块跳转/渠道增删/退役标注/备份下载恢复、检查新版本检测与红点与下载确认与限流降级）。
+- **Playwright Web E2E**：**7 组全通过**（首次启动弹窗与真实仓库地址/贴纸排序隐藏持久化/深色模式、行测默认五大类与计时快捷开始、申论一屏无需滚动且多次进入片段完整与中断恢复、六模块跳转/渠道增删/退役标注/备份下载恢复、检查新版本检测与红点与下载确认与限流降级）。
 - **代码审查修复（v1.1.0）**：完成全量双轴审查（报告见 [docs/09-代码审查报告.md](docs/09-代码审查报告.md)），P0（同模块并发覆盖/事务）与全部 P1、高价值 P2 已修复并附回归测试；新增检查更新功能与 GitHub Releases 发版闭环。
 - **Android 真机实测**：在已连接的 **Redmi 23078RKD5C（Android 16）** 真机上通过 `adb install` 安装 Debug APK，COLD 启动成功、无 FATAL 异常；通过 CDP（Chrome DevTools Protocol）连接 WebView 实测：快捷开始行测计时实时走动、切题型正常、安卓物理返回键正确返回应用内上一页、真机调用 Magpie AI（开发机 `adb reverse tcp:3425`）真实生成逻辑题并通过自检。真机报告见 `docs/android-device-test.json`。
 

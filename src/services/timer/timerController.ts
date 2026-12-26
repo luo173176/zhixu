@@ -8,6 +8,7 @@ import {
   createFreeSession,
   createShenlunSession,
   createXingceSession,
+  editExamDuration as engineEditExamDuration,
   editShenlunQuestions,
   editXingceCategories,
   getTotalElapsedMs,
@@ -213,6 +214,11 @@ class TimerController {
   editQuestions(qs: ShenlunQuestion[]) {
     if (!this.state) return;
     this.setState(editShenlunQuestions(this.state, qs, nowClock()), true);
+  }
+
+  editExamDuration(examDurationSec: number) {
+    if (!this.state) return;
+    this.setState(engineEditExamDuration(this.state, examDurationSec), true);
   }
 
   addFreeTask(name: string, mode: 'countup' | 'countdown', targetSeconds: number) {

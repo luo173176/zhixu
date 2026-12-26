@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { Plus, Trash2, Edit3, CheckCircle2, XCircle, ShieldAlert } from 'lucide-react';
 import { db } from '../../db/database';
-import { PageHeader, Badge, Modal } from '../../components/Shared';
+import { PageHeader, Badge, Modal, confirmDialog } from '../../components/Shared';
 import { useApp } from '../../context/AppContext';
 import { searchService } from '../../services/search/searchService';
 import { ALL_SEARCH_PLUGINS, getSearchPlugin, UNAVAILABLE_SERVICES } from '../../services/search/plugins';
@@ -113,7 +113,7 @@ export default function SearchSettingsPage() {
                 <button
                   className="btn-ghost px-2.5 py-1.5 ml-auto"
                   aria-label={`删除${c.name}`}
-                  onClick={async () => { if (window.confirm(`删除搜索渠道「${c.name}」？`)) await db.searchProviders.delete(c.id); }}
+                  onClick={async () => { if (await confirmDialog({ title: '删除搜索渠道？', message: `确定删除搜索渠道「${c.name}」吗？`, confirmText: '删除', destructive: true })) await db.searchProviders.delete(c.id); }}
                 >
                   <Trash2 size={13} className="text-cinnabar" />
                 </button>

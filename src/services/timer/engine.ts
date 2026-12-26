@@ -422,6 +422,11 @@ export function editShenlunQuestions(
   return s;
 }
 
+/** 训练中调整整场目标考试时长（分钟秒数），不清空已累计用时；0 表示不限时。 */
+export function editExamDuration(state: TimerSessionState, examDurationSec: number): TimerSessionState {
+  return { ...clone(state), targetDurationMs: Math.max(0, Math.round(examDurationSec)) * 1000 };
+}
+
 // ---------------- Report Builder (shared data source with Statistics page) ----------------
 
 export function buildTimerSessionRecord(

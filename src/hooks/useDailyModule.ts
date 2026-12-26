@@ -41,6 +41,22 @@ export function useDailyModule(moduleId: ModuleId) {
 
   const [runningLocal, setRunningLocal] = useState(false);
 
+  // Local display override for browsing any historical record in place without touching DB isCurrent / cache TTL
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const override = useLiveQuery(
+    async () => (selectedId ? await db.dailyContents.get(selectedId) : undefined),
+    [selectedId],
+  );
+  const meta = useLiveQuery(async () => {
+    const rows = await db.dailyContents.where('moduleId').equals(moduleId).toArray();
+    return rows.map((r) => ({ id: r.id, createdAt: r.createdAt })).sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+  }, [moduleId]);
+
+  const baseRecord = current?.record;
+  const record = selectedId ? override ?? baseRecord : baseRecord;
+  const orderedIds = (meta || []).map((x) => x.id);
+  const idx = record ? orderedIds.indexOf(record.id) : -1;
+
   const run = useCallback(
     async (opts: { forceRefresh?: boolean; useSearch?: boolean; explicitSearchRequest?: boolean; customQuery?: string; extraInstruction?: string; topicOverride?: { topicTitle?: string; concept?: string; field?: string; interviewType?: string; question?: string; searchHint?: string } } = {}) => {
       if (runningLocal || activeTask) return null;
@@ -54,6 +70,7 @@ export function useDailyModule(moduleId: ModuleId) {
           extraInstruction: opts.extraInstruction,
           topicOverride: opts.topicOverride,
         });
+        if (res) setSelectedId(null);
         return res;
       } finally {
         setRunningLocal(false);
@@ -63,8 +80,13 @@ export function useDailyModule(moduleId: ModuleId) {
   );
 
   return {
-    record: current === undefined ? undefined : current?.record,
-    isToday: current?.isToday ?? false,
+    record,
+    isToday: record?.dateKey === dateKey,
+    isViewingHistory: Boolean(selectedId && record?.id === selectedId),
+    viewHistory: (id: string | null) => setSelectedId(id),
+    historyCount: meta?.length ?? 0,
+    prevHistoryId: idx > 0 ? orderedIds[idx - 1] : undefined,
+    nextHistoryId: idx >= 0 && idx < orderedIds.length - 1 ? orderedIds[idx + 1] : undefined,
     loadingRecord: current === undefined,
     tasks: tasks || [],
     activeTask,

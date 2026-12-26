@@ -1,7 +1,7 @@
 {
   "name": "zhixu",
   "private": true,
-  "version": "1.2.0",
+  "version": "1.2.2",
   "description": "知序 —— 知其理，明其序。免费开源的 AI 驱动公务员考试学习 App",
   "type": "module",
   "license": "MIT",

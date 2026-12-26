@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { Search, CheckCircle2, XCircle } from 'lucide-react';
+import { CheckCircle2, XCircle } from 'lucide-react';
 import { db } from '../../db/database';
 import { useDailyModule } from '../../hooks/useDailyModule';
 import { DailyModuleShell } from '../../components/ModuleShell';
@@ -12,16 +12,22 @@ import type { DailyContentRecord, IdiomPairContent, WrongQuestionRecord } from '
 export default function IdiomPage() {
   const m = useDailyModule('idiom');
   const { toast } = useApp();
-  const [tab, setTab] = useState<'today' | 'history' | 'wrong'>('today');
+  const [view, setView] = useState<'main' | 'wrong'>('main');
   const [picked, setPicked] = useState<number | null>(null);
   const [submitted, setSubmitted] = useState(false);
+
+  // Reset quiz state whenever displayed record changes (today, new generation, or history switch)
+  useEffect(() => { setPicked(null); setSubmitted(false); }, [m.record?.id]);
 
   const onGenerate = async (opts?: { useSearch?: boolean; explicitSearchRequest?: boolean }) => {
     setPicked(null);
     setSubmitted(false);
     try {
       const r = await m.run({ forceRefresh: Boolean(m.record), ...opts });
-      if (r) toast(r.fromCache ? '已加载今日本地缓存' : '今日成语辨析已生成');
+      if (r) {
+        setView('main');
+        toast(r.fromCache ? '已加载今日本地缓存' : '今日成语辨析已生成');
+      }
     } catch (e: any) {
       toast(`生成失败：${String(e.message).slice(0, 80)}`);
     }
@@ -42,15 +48,17 @@ export default function IdiomPage() {
       onGenerate={onGenerate}
       favoriteTitle={content ? `成语辨析：${content.words.join(' / ')}` : undefined}
       favoriteSubtitle={content?.coreDifference.slice(0, 40)}
-      extraHeaderActions={
-        <div className="ml-auto flex gap-1.5">
-          <button className={`px-2.5 py-1 rounded-full text-xs ${tab === 'today' ? 'bg-accent' : 'btn-ghost'}`} onClick={() => setTab('today')}>今日辨析</button>
-          <button className={`px-2.5 py-1 rounded-full text-xs ${tab === 'history' ? 'bg-accent' : 'btn-ghost'}`} onClick={() => setTab('history')}>历史查询</button>
-          <button className={`px-2.5 py-1 rounded-full text-xs ${tab === 'wrong' ? 'bg-accent' : 'btn-ghost'}`} onClick={() => setTab('wrong')}>错题复习</button>
-        </div>
-      }
+      viewTabs={[{ id: 'main', label: '辨析学习' }, { id: 'wrong', label: '错题本' }]}
+      activeView={view}
+      onViewChange={(v) => setView(v as 'main' | 'wrong')}
+      historyCount={m.historyCount}
+      isViewingHistory={m.isViewingHistory}
+      prevHistoryId={m.prevHistoryId}
+      nextHistoryId={m.nextHistoryId}
+      onSelectHistory={(id) => { if (!id) return; m.viewHistory(id); setView('main'); }}
+      onBackToLatest={() => { m.viewHistory(null); setView('main'); }}
     >
-      {tab === 'today' && content && (
+      {view === 'main' && content && (
         <div className="space-y-3">
           <div className="surface-card p-5">
             <div className="flex flex-wrap items-center gap-2 mb-3">
@@ -139,7 +147,7 @@ export default function IdiomPage() {
                       analysis: content.quiz.explanation,
                       payload: content,
                     });
-                    toast('答错了，已自动收入「错题复习」');
+                    toast('答错了，已自动收入「错题本」');
                   } else {
                     toast('回答正确！');
                   }
@@ -161,8 +169,7 @@ export default function IdiomPage() {
           <AuthoritySources record={m.record!} />
         </div>
       )}
-      {tab === 'history' && <IdiomHistory />}
-      {tab === 'wrong' && <WrongList moduleId="idiom" />}
+      {view === 'wrong' && <WrongList moduleId="idiom" />}
     </DailyModuleShell>
   );
 }
@@ -188,71 +195,6 @@ export function AuthoritySources({ record }: { record: DailyContentRecord }) {
           </a>
         ))}
       </div>
-    </div>
-  );
-}
-
-function IdiomHistory() {
-  const [kw, setKw] = useState('');
-  const [diff, setDiff] = useState('全部');
-  const [dateKey, setDateKey] = useState('');
-  const [selectedId, setSelectedId] = useState<string | null>(null);
-  const all = useLiveQuery(async () => {
-    const rows = await db.dailyContents.where('moduleId').equals('idiom').toArray();
-    return rows.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-  }, []);
-  const filtered = (all || []).filter((r) => {
-    const c = r.content as IdiomPairContent;
-    if (kw && !c.words.join(' ').includes(kw)) return false;
-    if (diff !== '全部' && c.difficulty !== diff) return false;
-    if (dateKey && r.dateKey !== dateKey) return false;
-    return true;
-  });
-  const selected = filtered.find((r) => r.id === selectedId);
-
-  return (
-    <div className="space-y-3">
-      <div className="surface-card p-3.5 space-y-2 text-xs">
-        <div className="flex items-center gap-2">
-          <Search size={15} className="text-muted" />
-          <input placeholder="按词语查询（如 不以为然）" value={kw} onChange={(e) => setKw(e.target.value)} className="flex-1 px-2 py-1.5" />
-        </div>
-        <div className="flex flex-wrap gap-2 items-center">
-          <input type="date" aria-label="按日期查询成语" value={dateKey} onChange={(e) => setDateKey(e.target.value)} className="px-2 py-1" />
-          <select value={diff} onChange={(e) => setDiff(e.target.value)} className="px-2 py-1">
-            <option value="全部">全部难度</option>
-            <option value="基础">基础</option>
-            <option value="进阶">进阶</option>
-            <option value="冲刺">冲刺</option>
-          </select>
-        </div>
-      </div>
-      {!filtered.length ? (
-        <div className="surface-card p-5 text-center text-xs text-muted">没有匹配的成语辨析历史记录</div>
-      ) : (
-        <div className="space-y-2">
-          {filtered.map((r) => {
-            const c = r.content as IdiomPairContent;
-            return (
-              <div key={r.id} className="surface-card p-3.5 text-xs cursor-pointer" onClick={() => setSelectedId(selectedId === r.id ? null : r.id)}>
-                <div className="flex justify-between items-center">
-                  <span className="font-semibold text-sm text-ink">{c.words.join(' / ')}</span>
-                  <Badge>{r.dateKey} · {c.difficulty}</Badge>
-                </div>
-                {selectedId === r.id ? (
-                  <div className="mt-3 pt-3 border-t border-line space-y-2 text-secondary">
-                    <p className="font-semibold text-ink">{c.coreDifference}</p>
-                    {c.contrastExamples.map((ex, i) => <p key={i}>• {ex.sentence}（{ex.note}）</p>)}
-                  </div>
-                ) : (
-                  <p className="text-muted mt-1 truncate">{c.coreDifference}</p>
-                )}
-              </div>
-            );
-          })}
-        </div>
-      )}
-      {selected && null}
     </div>
   );
 }

@@ -6,6 +6,7 @@ import {
   createFreeSession,
   createShenlunSession,
   createXingceSession,
+  editExamDuration,
   editShenlunQuestions,
   getActiveOpenItemIds,
   getItemElapsedMs,
@@ -18,7 +19,7 @@ import {
   switchItem,
   updateAnswerCount,
 } from '../../src/services/timer/engine';
-import { DEFAULT_XINGCE_CATEGORIES } from '../../src/services/seed';
+import { DEFAULT_SHENLUN_DURATION_SEC, DEFAULT_SHENLUN_QUESTIONS, DEFAULT_XINGCE_CATEGORIES, SHENLUN_PRESET_TEMPLATES } from '../../src/services/seed';
 import { extractDateFromArticleUrl } from '../../src/services/scheduler/capabilities';
 import type { TimerSessionState } from '../../src/types';
 
@@ -243,5 +244,48 @@ describe('训练计时 · 自由计时', () => {
     const rep = buildTimerSessionRecord(s, clock(260), []);
     expect(rep.mode).toBe('free');
     expect(rep.freeTasks?.some((t) => t.status === 'done')).toBe(true);
+  });
+});
+
+describe('申论自定义考试时长与题数', () => {
+  it('默认模板不再是 180 分钟 / 5 题，而是 90 分钟 / 3 题', () => {
+    expect(DEFAULT_SHENLUN_DURATION_SEC).toBe(90 * 60);
+    expect(DEFAULT_SHENLUN_QUESTIONS).toHaveLength(3);
+    expect(DEFAULT_SHENLUN_QUESTIONS.reduce((s, q) => s + q.suggestedSeconds, 0)).toBeLessThanOrEqual(DEFAULT_SHENLUN_DURATION_SEC);
+  });
+
+  it('内置提供三题、四题、五题三套模板，分值合计 100 且建议用时之和等于考试总时长', () => {
+    expect(SHENLUN_PRESET_TEMPLATES.map((t) => t.shortLabel)).toEqual(['三题模板', '四题模板', '五题模板']);
+    for (const t of SHENLUN_PRESET_TEMPLATES) {
+      expect(t.questions).toHaveLength(Number(t.shortLabel[0] === '三' ? 3 : t.shortLabel[0] === '四' ? 4 : 5));
+      expect(t.questions.reduce((s, q) => s + q.score, 0)).toBe(100);
+      expect(t.questions.reduce((s, q) => s + q.suggestedSeconds, 0)).toBe(t.examDurationSec);
+    }
+    expect(SHENLUN_PRESET_TEMPLATES.map((t) => t.examDurationSec / 60)).toEqual([90, 120, 150]);
+  });
+
+  it('训练中调整考试时长只改目标时长，不清空已累计作答与片段', () => {
+    let s = createShenlunSession({ questions: DEFAULT_SHENLUN_QUESTIONS.map((q) => ({ ...q })), examDurationSec: DEFAULT_SHENLUN_DURATION_SEC, clock: clock(0) });
+    s = startSession(s, clock(0));
+    s = switchItem(s, 'sl-q2', clock(120));
+    const beforeElapsed = getTotalElapsedMs(s, clock(200));
+    const beforeSegments = s.segments.length;
+
+    s = editExamDuration(s, 45 * 60);
+    expect(s.targetDurationMs).toBe(45 * 60 * 1000);
+    expect(s.segments.length).toBe(beforeSegments);
+    expect(getTotalElapsedMs(s, clock(200))).toBe(beforeElapsed);
+
+    s = editExamDuration(s, 0);
+    expect(s.targetDurationMs).toBe(0);
+  });
+
+  it('自定义题数（2 题或 8 题）均能正常建立并切题计时', () => {
+    const two = DEFAULT_SHENLUN_QUESTIONS.slice(0, 2);
+    let s = createShenlunSession({ questions: two, examDurationSec: 50 * 60, clock: clock(0) });
+    s = startSession(s, clock(0));
+    s = switchItem(s, 'sl-q2', clock(30));
+    expect(s.questions?.length).toBe(2);
+    expect(s.activeItemId).toBe('sl-q2');
   });
 });

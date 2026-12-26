@@ -1,11 +1,11 @@
 import React, { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { Play, Pause, Square, Trash2, ArrowUp, ArrowDown, Settings2, RotateCcw, CheckCircle2 } from 'lucide-react';
+import { Play, Pause, Square, Trash2, ArrowUp, ArrowDown, Settings2, RotateCcw, CheckCircle2, Minus, Plus } from 'lucide-react';
 import { db } from '../../db/database';
-import { PageHeader, Modal } from '../../components/Shared';
+import { PageHeader, Modal, confirmDialog } from '../../components/Shared';
 import { timerController } from '../../services/timer/timerController';
 import { getItemElapsedMs, getTotalElapsedMs, nowClock } from '../../services/timer/engine';
-import { DEFAULT_XINGCE_CATEGORIES } from '../../services/seed';
+import { DEFAULT_XINGCE_CATEGORIES, DEFAULT_SHENLUN_DURATION_SEC, DEFAULT_SHENLUN_QUESTIONS, SHENLUN_PRESET_TEMPLATES, makeExtraShenlunQuestion } from '../../services/seed';
 import { useApp } from '../../context/AppContext';
 import type { AnyTimerTemplate, ShenlunQuestion, XingceCategory, TimerSessionState } from '../../types';
 import { formatDuration, formatHMS, TimerReportDetail, TimerReportsList } from '../timer/TimerReports';
@@ -32,7 +32,7 @@ export default function TimerPage() {
 
   const [selectedXingceTplId, setSelectedXingceTplId] = useState('tpl-xingce-default');
   const [selectedShenlunTplId, setSelectedShenlunTplId] = useState('tpl-shenlun-default');
-  const [examDurSec, setExamDurSec] = useState({ xingce: 7200, shenlun: 10800 });
+  const [examDurSec, setExamDurSec] = useState({ xingce: 7200, shenlun: DEFAULT_SHENLUN_DURATION_SEC });
   const [cats, setCats] = useState<XingceCategory[]>(() => DEFAULT_XINGCE_CATEGORIES.map((c) => ({ ...c })));
   const [qs, setQs] = useState<ShenlunQuestion[]>(() => DEFAULT_SHENLUN_FOR_PAGE());
 
@@ -59,7 +59,7 @@ export default function TimerPage() {
             timerController.startNewXingce(list, tx && tx.mode === 'xingce' ? tx.examDurationSec : 7200, '行测训练');
           } else {
             const list = st && st.mode === 'shenlun' ? st.questions : qs;
-            timerController.startNewShenlun(list, st && st.mode === 'shenlun' ? st.examDurationSec : 10800, '申论训练');
+            timerController.startNewShenlun(list, st && st.mode === 'shenlun' ? st.examDurationSec : DEFAULT_SHENLUN_DURATION_SEC, '申论训练');
           }
           timerController.startOrResume();
         } else if (existing.status !== 'running') {
@@ -88,9 +88,15 @@ export default function TimerPage() {
 
   const onSelectXingceDuration = (dur: number) => setExamDurSec((prev) => ({ ...prev, xingce: dur }));
 
-  const handleNewForTab = (mode: 'xingce' | 'shenlun' | 'free') => {
+  const handleNewForTab = async (mode: 'xingce' | 'shenlun' | 'free') => {
     if (session) {
-      if (!window.confirm('开始新训练将清空当前未结束的计时状态（已结束的报告不受影响）。确认新建？')) return;
+      const ok = await confirmDialog({
+        title: '开始新训练？',
+        message: '开始新训练将清空当前未结束的计时状态（已结束的报告不受影响）。',
+        confirmText: '确认新建',
+        cancelText: '取消',
+      });
+      if (!ok) return;
     }
     if (mode === 'xingce') {
       const list = cats.length ? cats : DEFAULT_XINGCE_CATEGORIES;
@@ -180,13 +186,7 @@ export default function TimerPage() {
 }
 
 function DEFAULT_SHENLUN_FOR_PAGE(): ShenlunQuestion[] {
-  return [
-    { id: 'sl-q1', name: '第一题：归纳概括', score: 15, suggestedSeconds: 1500 },
-    { id: 'sl-q2', name: '第二题：综合分析', score: 20, suggestedSeconds: 1800 },
-    { id: 'sl-q3', name: '第三题：提出对策', score: 20, suggestedSeconds: 1800 },
-    { id: 'sl-q4', name: '第四题：贯彻执行', score: 20, suggestedSeconds: 2100 },
-    { id: 'sl-q5', name: '第五题：文章写作', score: 40, suggestedSeconds: 3600 },
-  ];
+  return DEFAULT_SHENLUN_QUESTIONS.map((q) => ({ ...q }));
 }
 
 // ---------------- Shared Controls ----------------
@@ -232,6 +232,55 @@ function TopTimerCard({ session, onFinish }: { session: TimerSessionState; onFin
   );
 }
 
+/** 自由分钟数输入：支持任意分钟（不限固定下拉档），可清空重输，失焦自动夹取合法范围 */
+function MinuteNumberInput({
+  value,
+  onChange,
+  min = 1,
+  max = 600,
+  ariaLabel,
+  testId,
+  className = '',
+}: {
+  value: number;
+  onChange: (minutes: number) => void;
+  min?: number;
+  max?: number;
+  ariaLabel: string;
+  testId?: string;
+  className?: string;
+}) {
+  const [text, setText] = useState(String(value));
+  useEffect(() => { setText(String(value)); }, [value]);
+  const commit = (raw: string) => {
+    const n = Number(raw);
+    if (raw.trim() === '' || !Number.isFinite(n)) return;
+    const clamped = Math.min(max, Math.max(min, Math.round(n)));
+    onChange(clamped);
+  };
+  return (
+    <input
+      type="number"
+      inputMode="numeric"
+      min={min}
+      max={max}
+      aria-label={ariaLabel}
+      data-testid={testId}
+      value={text}
+      onChange={(e) => { setText(e.target.value); commit(e.target.value); }}
+      onBlur={() => {
+        const n = Number(text);
+        const valid = text.trim() !== '' && Number.isFinite(n) ? Math.min(max, Math.max(min, Math.round(n))) : value;
+        setText(String(valid));
+        onChange(valid);
+      }}
+      className={className}
+    />
+  );
+}
+
+const DURATION_PRESETS_MIN = [30, 60, 90, 120, 150, 180];
+
 function NewSessionSetup({
   label,
   durationMin,
@@ -248,31 +297,45 @@ function NewSessionSetup({
   extra?: React.ReactNode;
 }) {
   return (
-    <div className="surface-card p-5 mt-3 text-center">
+    <div className="surface-card p-3.5 mt-3 text-center">
       <div className="font-semibold text-base">准备开始「{label}」</div>
-      <p className="text-xs text-muted mt-1">计时完全在本地运行，不依赖 AI 与网络；锁屏、切后台、意外退出均可恢复。</p>
-      <div className="mt-4 flex items-center justify-center gap-2 text-xs">
-        <span className="text-secondary">考试总时长</span>
-        <select
-          aria-label="考试时长设置"
-          value={durationMin}
-          onChange={(e) => onDurationChange(Number(e.target.value) * 60)}
-          className="px-2.5 py-1.5"
-        >
-          <option value={60}>60 分钟</option>
-          <option value={90}>90 分钟</option>
-          <option value={120}>120 分钟</option>
-          <option value={150}>150 分钟</option>
-          <option value={180}>180 分钟</option>
-        </select>
-        <button className="btn-ghost px-2.5 py-1.5 text-xs" onClick={onOpenManager}>
-          <Settings2 size={13} className="inline mr-1" />自定义题型/模板
-        </button>
+      <p className="text-[11px] text-muted mt-0.5">时长与题数自由修改 · 本地离线计时，切后台可恢复</p>
+      <div className="mt-3 bg-soft rounded-2xl p-2.5 text-left">
+        <div className="flex items-center justify-between gap-3">
+          <span className="text-sm font-medium text-ink">考试总时长</span>
+          <div className="flex items-center gap-1.5">
+            <MinuteNumberInput
+              value={durationMin}
+              onChange={(m) => onDurationChange(m * 60)}
+              ariaLabel="考试时长设置（分钟）"
+              testId="exam-duration-input"
+              className="w-20 px-2 py-1 text-center text-base font-semibold tabular-nums bg-surface border border-line rounded-xl"
+            />
+            <span className="text-xs text-secondary shrink-0">分钟</span>
+          </div>
+        </div>
+        <div className="grid grid-cols-6 gap-1 mt-2">
+          {DURATION_PRESETS_MIN.map((m) => (
+            <button
+              key={m}
+              type="button"
+              onClick={() => onDurationChange(m * 60)}
+              className={`py-1 rounded-lg text-[11px] font-medium whitespace-nowrap transition ${durationMin === m ? 'bg-accent-soft text-accent ring-1 ring-[var(--accent)]' : 'bg-surface text-secondary border border-line'}`}
+            >
+              {m}分
+            </button>
+          ))}
+        </div>
       </div>
       {extra}
-      <button className="btn-primary mt-4 px-8 py-3 text-sm w-full" onClick={onNew}>
-        新建并进入{label}工作台
-      </button>
+      <div className="mt-2 flex flex-col gap-1.5">
+        <button className="btn-primary py-2.5 text-sm w-full" onClick={onNew}>
+          新建并进入{label}工作台
+        </button>
+        <button className="btn-ghost py-1 !min-h-[30px] text-xs w-full flex items-center justify-center" onClick={onOpenManager}>
+          <Settings2 size={13} className="mr-1" />高级编辑、载入自建模板与保存模板
+        </button>
+      </div>
     </div>
   );
 }
@@ -433,8 +496,8 @@ function XingceWorkbench({
         <div className="flex justify-end">
           <button
             className="text-[11px] text-accent underline"
-            onClick={() => {
-              if (window.confirm('将当前题型列表切换为五大类标准题型（累计计时将重新开始归类）？')) {
+            onClick={async () => {
+              if (await confirmDialog({ title: '切换为五大类题型？', message: '将当前题型列表切换为五大类标准题型，累计计时将重新开始归类（已保存报告不受影响）。', confirmText: '确认切换' })) {
                 timerController.editCategories(DEFAULT_XINGCE_CATEGORIES.map((c) => ({ ...c })));
                 const first = DEFAULT_XINGCE_CATEGORIES[0].id;
                 timerController.switchItem(first);
@@ -668,22 +731,14 @@ function ShenlunWorkbench({
           onNew={onNew}
           onOpenManager={() => setManagerOpen(true)}
           extra={
-            <div className="mt-3 flex items-center justify-center gap-2 text-xs">
-              <span className="text-secondary">题目模板</span>
-              <select
-                aria-label="申论题目模板选择"
-                className="px-2 py-1.5"
-                value={selectedTemplateId}
-                onChange={(e) => {
-                  const tpl = templates.find((t) => t.id === e.target.value);
-                  if (tpl && tpl.mode === 'shenlun') {
-                    onSelectTemplate(tpl.id!, tpl.questions.map((q) => ({ ...q })), tpl.examDurationSec);
-                  }
-                }}
-              >
-                {templates.filter((t) => t.mode === 'shenlun').map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
-              </select>
-            </div>
+            <ShenlunSetupEditor
+              templates={templates}
+              questions={questions}
+              onQuestionsChange={onQuestionsChange}
+              examDurSec={examDurSec}
+              selectedTemplateId={selectedTemplateId}
+              onSelectTemplate={onSelectTemplate}
+            />
           }
         />
         <ShenlunQuestionManager
@@ -692,6 +747,7 @@ function ShenlunWorkbench({
           initial={questions}
           templates={templates}
           examDurSec={examDurSec}
+          onDurationApply={onExamDurChange}
           onApply={(next) => {
             onQuestionsChange(next);
             toast('申论题目配置已更新，点击下方“新建并进入申论训练工作台”开始');
@@ -793,9 +849,161 @@ function ShenlunWorkbench({
         initial={qs}
         templates={templates}
         examDurSec={Math.round(session.targetDurationMs / 1000) || examDurSec}
+        onDurationApply={(sec) => timerController.editExamDuration(sec)}
         onApply={(next) => timerController.editQuestions(next)}
         toast={toast}
       />
+    </div>
+  );
+}
+
+/** 申论准备页内联编辑器：题数步进/数字输入 + 逐题名称、分值、建议分钟，不用先开弹窗 */
+function ShenlunSetupEditor({
+  templates,
+  questions,
+  onQuestionsChange,
+  examDurSec,
+  selectedTemplateId,
+  onSelectTemplate,
+}: {
+  templates: AnyTimerTemplate[];
+  questions: ShenlunQuestion[];
+  onQuestionsChange: (q: ShenlunQuestion[]) => void;
+  examDurSec: number;
+  selectedTemplateId: string;
+  onSelectTemplate: (id: string, qs: ShenlunQuestion[], dur: number) => void;
+}) {
+  const { toast } = useApp();
+
+  const setCount = (raw: number) => {
+    const n = Math.max(1, Math.min(20, Math.round(raw || 1)));
+    if (n === questions.length) return;
+    if (n < questions.length) {
+      onQuestionsChange(questions.slice(0, n));
+    } else {
+      const next = [...questions];
+      for (let i = questions.length; i < n; i++) {
+        const q = makeExtraShenlunQuestion(i);
+        q.id = `${q.id}-${i}`;
+        next.push(q);
+      }
+      onQuestionsChange(next);
+    }
+  };
+
+  const distributeTime = () => {
+    const totalScore = questions.reduce((s, q) => s + Math.max(1, q.score || 1), 0);
+    const totalMin = Math.max(1, Math.round(examDurSec / 60));
+    const next = questions.map((q) => {
+      const mins = Math.max(1, Math.round((totalMin * Math.max(1, q.score || 1)) / totalScore));
+      return { ...q, suggestedSeconds: mins * 60 };
+    });
+    onQuestionsChange(next);
+    toast(`已按分值分配 ${totalMin} 分钟`);
+  };
+
+  return (
+    <div className="mt-2 space-y-1.5 text-left">
+      <div className="grid grid-cols-3 gap-2" role="group" aria-label="申论预设题数模板">
+        {SHENLUN_PRESET_TEMPLATES.map((preset) => {
+          const active = selectedTemplateId === preset.id;
+          const durMin = Math.round(preset.examDurationSec / 60);
+          return (
+            <button
+              key={preset.id}
+              type="button"
+              data-testid={`shenlun-preset-${preset.questions.length}`}
+              aria-pressed={active}
+              onClick={() => {
+                const dbTpl = templates.find((t) => t.id === preset.id && t.mode === 'shenlun');
+                const src = dbTpl && dbTpl.mode === 'shenlun' ? dbTpl : preset;
+                onSelectTemplate(preset.id, src.questions.map((q) => ({ ...q })), src.examDurationSec);
+              }}
+              className={`rounded-xl px-2 py-1 text-center border transition ${active ? 'bg-accent-soft text-accent border-[var(--accent)]' : 'bg-soft text-ink border-line'}`}
+            >
+              <div className="text-xs font-semibold leading-tight">{preset.shortLabel}</div>
+              <div className="text-[11px] text-muted mt-0.5">{durMin}分 · {preset.questions.length}题</div>
+            </button>
+          );
+        })}
+      </div>
+      <div className="bg-soft rounded-2xl p-2">
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-sm font-medium text-ink">题目数量</span>
+          <div className="flex items-center gap-1.5">
+            <button type="button" aria-label="减少题目数量" data-testid="shenlun-q-minus" className="w-8 h-8 rounded-xl bg-surface border border-line flex items-center justify-center disabled:opacity-40" disabled={questions.length <= 1} onClick={() => setCount(questions.length - 1)}>
+              <Minus size={15} />
+            </button>
+            <input
+              type="number"
+              inputMode="numeric"
+              min={1}
+              max={20}
+              aria-label="申论题目数量"
+              data-testid="shenlun-q-count-input"
+              value={questions.length}
+              onChange={(e) => setCount(Number(e.target.value))}
+              className="w-14 h-8 text-center text-base font-semibold tabular-nums bg-surface border border-line rounded-xl"
+            />
+            <button type="button" aria-label="增加题目数量" data-testid="shenlun-q-plus" className="w-8 h-8 rounded-xl bg-surface border border-line flex items-center justify-center disabled:opacity-40" disabled={questions.length >= 20} onClick={() => setCount(questions.length + 1)}>
+              <Plus size={15} />
+            </button>
+          </div>
+        </div>
+
+        <div className="mt-1.5 grid grid-cols-[1fr_48px_54px_30px] items-center gap-1.5 text-[11px] text-muted px-1">
+          <span>题目名称（可直接改）</span>
+          <span className="text-center">分值</span>
+          <span className="text-center">分钟</span>
+          <span />
+        </div>
+        <div className="mt-1 space-y-1 max-h-[232px] overflow-y-auto pr-0.5" data-testid="shenlun-setup-questions">
+          {questions.map((q, i) => (
+            <div key={q.id} className="grid grid-cols-[1fr_48px_54px_30px] items-center gap-1.5 bg-surface rounded-xl p-1 border border-line">
+              <input
+                value={q.name}
+                aria-label={`第${i + 1}题名称`}
+                onChange={(e) => onQuestionsChange(questions.map((x) => (x.id === q.id ? { ...x, name: e.target.value } : x)))}
+                className="px-2 py-1 text-xs min-w-0 bg-transparent"
+              />
+              <input
+                type="number"
+                min={0}
+                value={q.score}
+                aria-label={`第${i + 1}题分值`}
+                onChange={(e) => onQuestionsChange(questions.map((x) => (x.id === q.id ? { ...x, score: Math.max(0, Number(e.target.value) || 0) } : x)))}
+                className="w-full px-1 py-1 text-xs text-center tabular-nums bg-transparent"
+              />
+              <input
+                type="number"
+                min={1}
+                value={Math.round(q.suggestedSeconds / 60)}
+                aria-label={`第${i + 1}题建议用时分钟`}
+                onChange={(e) => onQuestionsChange(questions.map((x) => (x.id === q.id ? { ...x, suggestedSeconds: Math.max(1, Math.round(Number(e.target.value) || 1)) * 60 } : x)))}
+                className="w-full px-1 py-1 text-xs text-center tabular-nums bg-transparent"
+              />
+              <button
+                type="button"
+                aria-label={`删除第${i + 1}题`}
+                disabled={questions.length <= 1}
+                onClick={() => onQuestionsChange(questions.filter((x) => x.id !== q.id))}
+                className="h-8 w-[30px] flex items-center justify-center rounded-lg disabled:opacity-30 text-cinnabar"
+              >
+                <Trash2 size={14} />
+              </button>
+            </div>
+          ))}
+        </div>
+
+        <div className="flex items-center justify-between mt-1.5 gap-2">
+          <button type="button" data-testid="shenlun-add-q" className="btn-accent-soft px-3 py-1 !min-h-[32px] text-xs" onClick={() => setCount(questions.length + 1)} disabled={questions.length >= 20}>
+            + 加一题
+          </button>
+          <button type="button" data-testid="shenlun-distribute-time" className="btn-ghost px-2.5 py-1 !min-h-[32px] text-xs" onClick={distributeTime}>
+            按分值均摊 {Math.round(examDurSec / 60)} 分钟
+          </button>
+        </div>
+      </div>
     </div>
   );
 }
@@ -806,6 +1014,7 @@ function ShenlunQuestionManager({
   initial,
   templates,
   examDurSec,
+  onDurationApply,
   onApply,
   toast,
 }: {
@@ -814,14 +1023,21 @@ function ShenlunQuestionManager({
   initial: ShenlunQuestion[];
   templates: AnyTimerTemplate[];
   examDurSec: number;
+  onDurationApply?: (sec: number) => void;
   onApply: (qs: ShenlunQuestion[]) => void;
   toast: (m: string) => void;
 }) {
   const [list, setList] = useState<ShenlunQuestion[]>([]);
   const [tplName, setTplName] = useState('');
+  const [durMin, setDurMin] = useState(Math.max(1, Math.round(examDurSec / 60)));
   useEffect(() => {
-    if (open) setList(JSON.parse(JSON.stringify(initial)));
+    if (open) {
+      setList(JSON.parse(JSON.stringify(initial)));
+      setDurMin(Math.max(1, Math.min(600, Math.round(examDurSec / 60) || 90)));
+    }
   }, [open]);
+
+  const cleanDurSec = () => Math.max(1, Math.min(600, Math.round(durMin) || 1)) * 60;
 
   const move = (i: number, d: number) => {
     const j = i + d;
@@ -834,6 +1050,15 @@ function ShenlunQuestionManager({
   return (
     <Modal open={open} title="申论题目与模板管理" onClose={onClose} wide>
       <div className="space-y-2.5 text-xs">
+        <div className="bg-soft p-3 rounded-xl flex items-center justify-between gap-2 flex-wrap">
+          <span className="font-medium text-sm">整场考试时长（分钟）</span>
+          <div className="flex items-center gap-1.5">
+            <MinuteNumberInput value={durMin} onChange={setDurMin} ariaLabel="管理弹窗考试时长分钟" testId="manager-exam-duration" className="w-20 px-2 py-1.5 text-center bg-surface rounded-lg border border-line" />
+            {[60, 90, 120, 180].map((m) => (
+              <button key={m} type="button" onClick={() => setDurMin(m)} className={`px-2 py-1 rounded-lg text-[11px] ${durMin === m ? 'bg-accent-soft text-accent' : 'btn-ghost'}`}>{m}</button>
+            ))}
+          </div>
+        </div>
         <button
           className="btn-accent-soft px-3 py-2 w-full"
           onClick={() => setList([...list, { id: `slq-${Date.now()}`, name: `第${list.length + 1}题（自定义）`, score: 15, suggestedSeconds: 1500 }])}
@@ -862,7 +1087,7 @@ function ShenlunQuestionManager({
             className="btn-accent-soft px-3 py-2"
             onClick={async () => {
               if (!tplName.trim()) return toast('请填写模板名称');
-              await db.timerTemplates.put({ id: `tpl-shenlun-${Date.now()}`, mode: 'shenlun', name: tplName.trim(), examDurationSec: examDurSec || 10800, questions: list, updatedAt: new Date().toISOString() });
+              await db.timerTemplates.put({ id: `tpl-shenlun-${Date.now()}`, mode: 'shenlun', name: tplName.trim(), examDurationSec: cleanDurSec(), questions: list, updatedAt: new Date().toISOString() });
               toast(`申论模板「${tplName}」已保存`);
               setTplName('');
             }}
@@ -877,7 +1102,10 @@ function ShenlunQuestionManager({
                 key={t.id}
                 className="btn-ghost px-2 py-1 text-[11px]"
                 onClick={() => {
-                  if (t.mode === 'shenlun') setList(JSON.parse(JSON.stringify(t.questions)));
+                  if (t.mode === 'shenlun') {
+                    setList(JSON.parse(JSON.stringify(t.questions)));
+                    setDurMin(Math.max(1, Math.round(t.examDurationSec / 60)));
+                  }
                 }}
               >
                 载入：{t.name}
@@ -887,7 +1115,7 @@ function ShenlunQuestionManager({
         )}
         <div className="flex justify-end gap-2 pt-2">
           <button className="btn-ghost px-4 py-2" onClick={onClose}>取消</button>
-          <button className="btn-primary px-4 py-2" onClick={() => { onApply(list); onClose(); }}>应用修改</button>
+          <button className="btn-primary px-4 py-2" onClick={() => { onApply(list); onDurationApply?.(cleanDurSec()); onClose(); }}>应用修改</button>
         </div>
       </div>
     </Modal>

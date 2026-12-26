@@ -109,7 +109,10 @@ test.describe('知序 UI 端到端验收测试（Playwright + Edge）', () => {
     await expect(page.locator('html')).not.toHaveClass(/dark/);
   });
 
-  test('申论多次进入同一题保留多条作答片段，自由计时多任务与中断恢复', async ({ page }) => {
+  test('申论自定义时间与题数、中文自定义确认弹窗、多次进入作答片段与中断恢复', async ({ page }) => {
+    let nativeDialogFired = false;
+    page.on('dialog', (d) => { nativeDialogFired = true; void d.dismiss(); });
+
     await page.goto('/');
     await closeOnboardingIfPresent(page);
 
@@ -118,11 +121,64 @@ test.describe('知序 UI 端到端验收测试（Playwright + Edge）', () => {
     await page.getByTestId('study-module-timer').click();
     await page.getByRole('button', { name: '申论训练', exact: true }).click();
 
-    // Ensure clean state if previous test left an idle xingce session
-    if (await page.getByRole('button', { name: /新建并进入申论训练工作台/ }).isVisible().catch(() => false)) {
-      await page.getByRole('button', { name: /新建并进入申论训练工作台/ }).click();
-    }
+    // Pre-session defaults: 90 minutes & 3 questions (not fixed 3h / 5q)
+    await expect(page.getByTestId('exam-duration-input')).toHaveValue('90');
+    await expect(page.getByTestId('shenlun-q-count-input')).toHaveValue('3');
+    await expect(page.getByTestId('shenlun-setup-questions').locator('> div')).toHaveCount(3);
+
+    // Built-in 三题 / 四题 / 五题 preset template options update duration & count immediately
+    await expect(page.getByTestId('shenlun-preset-3')).toBeVisible();
+    await expect(page.getByTestId('shenlun-preset-4')).toBeVisible();
+    await expect(page.getByTestId('shenlun-preset-5')).toBeVisible();
+    await page.getByTestId('shenlun-preset-4').click();
+    await expect(page.getByTestId('exam-duration-input')).toHaveValue('120');
+    await expect(page.getByTestId('shenlun-q-count-input')).toHaveValue('4');
+    await expect(page.getByTestId('shenlun-preset-4')).toHaveAttribute('aria-pressed', 'true');
+    await page.getByTestId('shenlun-preset-5').click();
+    await expect(page.getByTestId('exam-duration-input')).toHaveValue('150');
+    await expect(page.getByTestId('shenlun-q-count-input')).toHaveValue('5');
+    await page.getByTestId('shenlun-preset-3').click();
+    await expect(page.getByTestId('exam-duration-input')).toHaveValue('90');
+    await expect(page.getByTestId('shenlun-q-count-input')).toHaveValue('3');
+
+    // Customize total minutes freely to 75, count 3 -> 4 -> 5, rename question 4, distribute by score
+    await page.getByTestId('exam-duration-input').fill('75');
+    await expect(page.getByTestId('exam-duration-input')).toHaveValue('75');
+    await page.getByTestId('shenlun-q-plus').click();
+    await expect(page.getByTestId('shenlun-q-count-input')).toHaveValue('4');
+    await page.getByTestId('shenlun-add-q').click();
+    await expect(page.getByTestId('shenlun-q-count-input')).toHaveValue('5');
+    await page.getByLabel('第4题名称').fill('公文写作：倡议书');
+    await page.getByTestId('shenlun-distribute-time').click();
+    await page.screenshot({ path: path.resolve('screenshots/10-shenlun-custom-setup.png') });
+
+    await page.getByRole('button', { name: /新建并进入申论训练工作台/ }).click();
     await expect(page.getByTestId('shenlun-q-sl-q1')).toBeVisible();
+    await expect(page.getByText('考试剩余 01:15:00')).toBeVisible();
+    await expect(page.getByText('公文写作：倡议书').first()).toBeVisible();
+
+    // Custom Chinese confirm dialog replaces native window.confirm on "新建训练"
+    await page.getByRole('button', { name: '新建训练', exact: true }).click();
+    const confirmBox = page.getByRole('alertdialog');
+    await expect(confirmBox).toBeVisible();
+    await expect(confirmBox).toContainText('开始新训练？');
+    await expect(confirmBox.getByRole('button', { name: '确认新建' })).toBeVisible();
+    await expect(confirmBox.getByRole('button', { name: '取消', exact: true })).toBeVisible();
+    await expect(confirmBox).not.toContainText(/CANCEL|\bOK\b/);
+    await page.waitForTimeout(400);
+    await page.screenshot({ path: path.resolve('screenshots/11-confirm-dialog.png') });
+    await confirmBox.getByRole('button', { name: '取消', exact: true }).click();
+    await expect(confirmBox).toBeHidden();
+    expect(nativeDialogFired).toBe(false);
+    await page.getByRole('button', { name: '新建训练', exact: true }).click();
+    await confirmBox.getByRole('button', { name: '确认新建' }).click();
+    await expect(confirmBox).toBeHidden();
+    expect(nativeDialogFired).toBe(false);
+    // Custom question survived recreation via 新建训练
+    await expect(page.getByText('公文写作：倡议书').first()).toBeVisible();
+
+    // Start timer & verify 75-minute target still active after recreation
+    await expect(page.getByText('考试剩余 01:15:00')).toBeVisible();
     await page.getByTestId('total-elapsed').waitFor();
 
     // Start timer if idle
@@ -134,13 +190,14 @@ test.describe('知序 UI 端到端验收测试（Playwright + Edge）', () => {
     await page.getByTestId('shenlun-q-sl-q1').click();
     await page.waitForTimeout(1200);
 
-    // All 5 question rows + timer + current card visible in ONE screen without vertical page scroll
-    await expect(page.getByTestId('shenlun-workbench').locator('[data-testid^="shenlun-q-"]')).toHaveCount(5);
+    // All 5 configured question rows + timer + current card visible in ONE screen
+    const qButtons = page.getByTestId('shenlun-workbench').locator('[data-testid^="shenlun-q-"]');
+    await expect(qButtons).toHaveCount(5);
     await expect(page.getByText(/进入作答记录（共 [2-9] 次/)).toBeVisible();
     const fit = await page.evaluate(() => ({ scrollH: document.documentElement.scrollHeight, innerH: window.innerHeight }));
     expect(fit.scrollH).toBeLessThanOrEqual(fit.innerH + 8);
-    for (const qid of ['sl-q1', 'sl-q2', 'sl-q3', 'sl-q4', 'sl-q5']) {
-      await expect(page.getByTestId(`shenlun-q-${qid}`)).toBeInViewport();
+    for (let i = 0; i < 5; i++) {
+      await expect(qButtons.nth(i)).toBeInViewport();
     }
     await page.screenshot({ path: path.resolve('screenshots/04-shenlun-visits.png') });
 
@@ -199,8 +256,11 @@ test.describe('知序 UI 端到端验收测试（Playwright + Edge）', () => {
     await aiDialog.getByPlaceholder('https://api.example.com/v1').fill('http://127.0.0.1:9/v1');
     await aiDialog.getByRole('button', { name: '保存配置' }).click();
     await expect(page.getByText('E2E 临时测试渠道')).toBeVisible();
-    page.once('dialog', (d) => d.accept());
     await page.getByLabel('删除E2E 临时测试渠道').click();
+    const delConfirm = page.getByRole('alertdialog');
+    await expect(delConfirm).toBeVisible();
+    await expect(delConfirm).toContainText('删除 AI 渠道？');
+    await delConfirm.getByRole('button', { name: '删除', exact: true }).click();
     await expect(page.getByText('E2E 临时测试渠道')).toBeHidden({ timeout: 5000 });
 
     // Search settings catalog & retired Bing API
@@ -306,5 +366,120 @@ test.describe('知序 UI 端到端验收测试（Playwright + Edge）', () => {
     await page.getByTestId('nav-study').click();
     await expect(page.getByTestId('nav-study')).toHaveAttribute('aria-current', 'page');
     await expect(page.getByTestId('nav-home')).not.toHaveAttribute('aria-current', 'page');
+  });
+
+  test('历史内容统一入口：可搜索、点选原地展示完整正文、上下篇连续翻阅且不改动默认缓存标记', async ({ page }) => {
+    await page.goto('/');
+    await closeOnboardingIfPresent(page);
+
+    // Seed 8 deterministic idiom history records (mixed dates and same-day versions)
+    const ids = await page.evaluate(async () => {
+      const now = new Date();
+      const p = (n: number) => String(n).padStart(2, '0');
+      const todayKey = `${now.getFullYear()}-${p(now.getMonth() + 1)}-${p(now.getDate())}`;
+      const mkContent = (i: number) => {
+        const w0 = i === 2 ? '孤本词' : `词甲${i}`;
+        return {
+          category: '近义成语', difficulty: '基础', authorityChecked: false,
+          words: [w0, `词乙${i}`],
+          basicMeaning: [{ word: w0, meaning: '释义' + i }],
+          coreDifference: `核心区别说明${i}`,
+          emphasis: '侧重点' + i, usageScenarios: '场景' + i, commonMisuse: '误用' + i,
+          contrastExamples: [{ sentence: `例句${i}`, note: `辨析${i}` }],
+          examPatterns: '考法' + i,
+          quiz: { stem: `题干${i}`, options: ['A选项', 'B选项', 'C选项', 'D选项'], answerIndex: 0, explanation: '解析' + i },
+        };
+      };
+      return await new Promise<string[]>((resolve, reject) => {
+        const req = indexedDB.open('zhixu-db');
+        req.onsuccess = () => {
+          const db = req.result;
+          const tx = db.transaction('dailyContents', 'readwrite');
+          const store = tx.objectStore('dailyContents');
+          store.clear();
+          const out: string[] = [];
+          for (let i = 0; i < 8; i++) {
+            const createdAt = new Date(now.getTime() - (8 - i) * 5 * 3600 * 1000).toISOString();
+            const isTodayRow = i >= 6;
+            const id = `idiom:seed-${i}`;
+            out.push(id);
+            store.put({
+              id, moduleId: 'idiom', dateKey: isTodayRow ? todayKey : `2026-12-${String(10 + i).padStart(2, '0')}`,
+              version: isTodayRow ? i - 5 : 1, createdAt, updatedAt: createdAt,
+              content: mkContent(i), sourceRefs: [], taskId: `task-seed-${i}`, warnings: [], partial: false,
+              isCurrent: i === 7,
+            });
+          }
+          tx.oncomplete = () => resolve(out);
+          tx.onerror = () => reject(tx.error);
+        };
+        req.onerror = () => reject(req.error);
+      });
+    });
+
+    await page.reload();
+    await closeOnboardingIfPresent(page);
+    await page.getByTestId('nav-study').click();
+    await page.getByTestId('study-module-idiom').click();
+    await page.getByRole('heading', { name: '成语辨析', exact: true }).waitFor();
+
+    // Single clean history button; old duplicate tabs & "设为展示版本" rows removed
+    await expect(page.getByTestId('open-history-btn')).toContainText('历史 8');
+    await expect(page.getByRole('button', { name: '历史查询' })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: '历史版本' })).toHaveCount(0);
+    await expect(page.getByText('设为展示版本')).toHaveCount(0);
+    await expect(page.getByText('词甲7').first()).toBeVisible();
+
+    // Segmented tab switch for 错题本 works
+    await page.getByRole('tab', { name: '错题本' }).click();
+    await expect(page.getByText(/暂无错题记录/)).toBeVisible();
+    await page.getByRole('tab', { name: '辨析学习' }).click();
+    await expect(page.getByText('词甲7').first()).toBeVisible();
+
+    // Open searchable history modal & pick cross-day historical item directly
+    await page.getByTestId('open-history-btn').click();
+    await expect(page.getByTestId('history-list').locator('> button')).toHaveCount(8);
+    await page.screenshot({ path: path.resolve('screenshots/14-history-modal.png') });
+    await page.getByTestId('history-search').fill('孤本词');
+    await expect(page.getByTestId('history-list').locator('> button')).toHaveCount(1);
+    await page.getByTestId(`history-item-${ids[2]}`).click();
+
+    // Full detail rendered in main view, modal auto-closed, banner shown
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expect(page.getByText('孤本词').first()).toBeVisible();
+    await expect(page.getByText('核心区别说明2')).toBeVisible();
+    await expect(page.getByText('例句2')).toBeVisible();
+    await expect(page.getByTestId('history-view-banner')).toBeVisible();
+
+    // Continuous prev/next browsing without reopening list: prev = older (ids[1])
+    await page.getByRole('button', { name: '‹ 上一篇' }).click();
+    await expect(page.getByText('词甲1').first()).toBeVisible();
+    await page.getByRole('button', { name: '下一篇 ›' }).click();
+    await expect(page.getByText('孤本词').first()).toBeVisible();
+
+    // DB isCurrent flags untouched (no cache TTL / default record side effects)
+    const flags = await page.evaluate(async (seedIds) => {
+      return await new Promise<boolean[]>((resolve) => {
+        const req = indexedDB.open('zhixu-db');
+        req.onsuccess = () => {
+          const db = req.result;
+          const tx = db.transaction('dailyContents', 'readonly');
+          const store = tx.objectStore('dailyContents');
+          const vals: boolean[] = [];
+          let done = 0;
+          for (const idx of [2, 7]) {
+            const r = store.get(seedIds[idx]);
+            r.onsuccess = () => { vals[idx] = r.result.isCurrent; if (++done === 2) resolve(vals); };
+          }
+        };
+      });
+    }, ids);
+    expect(flags[2]).toBe(false);
+    expect(flags[7]).toBe(true);
+
+    // Back to latest with one tap
+    await page.getByTestId('back-to-latest-btn').click();
+    await expect(page.getByTestId('history-view-banner')).toHaveCount(0);
+    await expect(page.getByText('词甲7').first()).toBeVisible();
   });
 });

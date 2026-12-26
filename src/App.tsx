@@ -17,7 +17,7 @@ import ModuleSettingsPage from './pages/settings/ModuleSettingsPage';
 import MonitorSettingsPage from './pages/settings/MonitorSettingsPage';
 import DataSettingsPage from './pages/settings/DataSettingsPage';
 import { FavoritesPage, ReportsPage, ReportDetailPage, StudyHistoryPage, WrongQuestionsPage } from './pages/UserCollections';
-import { OnboardingModal } from './components/Shared';
+import { ConfirmDialogHost, OnboardingModal } from './components/Shared';
 import { timerController } from './services/timer/timerController';
 import { getTotalElapsedMs, nowClock } from './services/timer/engine';
 import { formatHMS } from './pages/timer/TimerReports';
@@ -126,6 +126,7 @@ function Shell() {
       </nav>
 
       <OnboardingModal />
+      <ConfirmDialogHost />
 
       {/* Toast */}
       {toastMsg && (

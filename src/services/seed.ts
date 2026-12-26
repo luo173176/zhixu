@@ -5,6 +5,7 @@ import type {
   ModelCapability,
   ModuleId,
   SearchProviderConfig,
+  ShenlunQuestion,
   XingceCategory,
 } from '../types';
 
@@ -30,6 +31,71 @@ export const DEFAULT_XINGCE_CATEGORIES: XingceCategory[] = [
   { id: 'sl', group: '数量关系', name: '数量关系', hidden: false, trackAccuracy: false },
   { id: 'cs', group: '常识判断', name: '常识判断', hidden: false, trackAccuracy: false },
 ];
+
+export const SHENLUN_PRESET_TEMPLATES: Array<{
+  id: string;
+  shortLabel: string;
+  name: string;
+  mode: 'shenlun';
+  examDurationSec: number;
+  questions: ShenlunQuestion[];
+}> = [
+  {
+    id: 'tpl-shenlun-default',
+    shortLabel: '三题模板',
+    name: '申论三题模板',
+    mode: 'shenlun',
+    examDurationSec: 90 * 60,
+    questions: [
+      { id: 'sl-q1', name: '第一题：归纳概括', score: 20, suggestedSeconds: 25 * 60 },
+      { id: 'sl-q2', name: '第二题：综合分析', score: 30, suggestedSeconds: 30 * 60 },
+      { id: 'sl-q3', name: '第三题：文章写作', score: 50, suggestedSeconds: 35 * 60 },
+    ],
+  },
+  {
+    id: 'tpl-shenlun-4q',
+    shortLabel: '四题模板',
+    name: '申论四题模板',
+    mode: 'shenlun',
+    examDurationSec: 120 * 60,
+    questions: [
+      { id: 'sl-q1', name: '第一题：归纳概括', score: 15, suggestedSeconds: 25 * 60 },
+      { id: 'sl-q2', name: '第二题：综合分析', score: 20, suggestedSeconds: 25 * 60 },
+      { id: 'sl-q3', name: '第三题：公文写作', score: 25, suggestedSeconds: 30 * 60 },
+      { id: 'sl-q4', name: '第四题：文章写作', score: 40, suggestedSeconds: 40 * 60 },
+    ],
+  },
+  {
+    id: 'tpl-shenlun-5q',
+    shortLabel: '五题模板',
+    name: '申论五题模板',
+    mode: 'shenlun',
+    examDurationSec: 150 * 60,
+    questions: [
+      { id: 'sl-q1', name: '第一题：归纳概括', score: 10, suggestedSeconds: 20 * 60 },
+      { id: 'sl-q2', name: '第二题：综合分析', score: 15, suggestedSeconds: 25 * 60 },
+      { id: 'sl-q3', name: '第三题：提出对策', score: 20, suggestedSeconds: 30 * 60 },
+      { id: 'sl-q4', name: '第四题：公文写作', score: 15, suggestedSeconds: 25 * 60 },
+      { id: 'sl-q5', name: '第五题：文章写作', score: 40, suggestedSeconds: 50 * 60 },
+    ],
+  },
+];
+
+export const DEFAULT_SHENLUN_QUESTIONS: ShenlunQuestion[] = SHENLUN_PRESET_TEMPLATES[0].questions;
+export const DEFAULT_SHENLUN_DURATION_SEC = SHENLUN_PRESET_TEMPLATES[0].examDurationSec;
+
+
+const SHENLUN_TYPE_NAMES = ['归纳概括', '综合分析', '提出对策', '贯彻执行', '文章写作'];
+
+export function makeExtraShenlunQuestion(indexZeroBased: number): ShenlunQuestion {
+  const typeName = SHENLUN_TYPE_NAMES[indexZeroBased] || SHENLUN_TYPE_NAMES[indexZeroBased % SHENLUN_TYPE_NAMES.length];
+  return {
+    id: `sl-u-${Date.now().toString(36)}-${indexZeroBased}`,
+    name: `第${indexZeroBased + 1}题：${typeName}`,
+    score: 20,
+    suggestedSeconds: 20 * 60,
+  };
+}
 
 export function defaultSettings(): AppSettings {
   return {
@@ -207,17 +273,11 @@ export async function ensureSeeded(): Promise<void> {
         updatedAt: ts,
       },
       {
-        id: 'tpl-shenlun-default',
+        id: SHENLUN_PRESET_TEMPLATES[0].id,
         mode: 'shenlun',
-        name: '申论五题标准模板',
-        examDurationSec: 180 * 60,
-        questions: [
-          { id: 'sl-q1', name: '第一题：归纳概括', score: 15, suggestedSeconds: 25 * 60 },
-          { id: 'sl-q2', name: '第二题：综合分析', score: 20, suggestedSeconds: 30 * 60 },
-          { id: 'sl-q3', name: '第三题：提出对策', score: 20, suggestedSeconds: 30 * 60 },
-          { id: 'sl-q4', name: '第四题：贯彻执行', score: 20, suggestedSeconds: 35 * 60 },
-          { id: 'sl-q5', name: '第五题：文章写作', score: 40, suggestedSeconds: 60 * 60 },
-        ],
+        name: SHENLUN_PRESET_TEMPLATES[0].name,
+        examDurationSec: SHENLUN_PRESET_TEMPLATES[0].examDurationSec,
+        questions: SHENLUN_PRESET_TEMPLATES[0].questions.map((q) => ({ ...q })),
         updatedAt: ts,
       },
     ]);
@@ -233,6 +293,35 @@ export async function ensureSeeded(): Promise<void> {
       categories: DEFAULT_XINGCE_CATEGORIES.map((c) => ({ ...c })),
       updatedAt: nowIso(),
     });
+  }
+
+  // Migrate untouched legacy 5-question / 180-minute default Shenlun template (preserves user-edited templates & active sessions)
+  const defaultSl = await db.timerTemplates.get('tpl-shenlun-default');
+  if (
+    defaultSl &&
+    defaultSl.mode === 'shenlun' &&
+    defaultSl.name === '申论五题标准模板' &&
+    defaultSl.examDurationSec === 180 * 60 &&
+    defaultSl.questions?.length === 5 &&
+    defaultSl.questions.every((q, i) => q.id === `sl-q${i + 1}`)
+  ) {
+    await db.timerTemplates.put({
+      ...defaultSl,
+      name: SHENLUN_PRESET_TEMPLATES[0].name,
+      examDurationSec: DEFAULT_SHENLUN_DURATION_SEC,
+      questions: DEFAULT_SHENLUN_QUESTIONS.map((q) => ({ ...q })),
+      updatedAt: nowIso(),
+    });
+  }
+
+  // Ensure built-in 3 / 4 / 5-question Shenlun presets exist on both fresh and upgraded installs (never overwrite custom user edits)
+  for (const preset of SHENLUN_PRESET_TEMPLATES) {
+    const existing = await db.timerTemplates.get(preset.id);
+    if (!existing) {
+      await db.timerTemplates.put({ ...preset, questions: preset.questions.map((q) => ({ ...q })), updatedAt: nowIso() });
+    } else if (preset.id === 'tpl-shenlun-default' && existing.name === '申论三题默认模板') {
+      await db.timerTemplates.put({ ...existing, name: preset.name, updatedAt: nowIso() });
+    }
   }
 
   // Seed settings

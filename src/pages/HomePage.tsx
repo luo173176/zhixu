@@ -383,11 +383,10 @@ function StickerBody({
     return (
       <div className="flex-1 flex flex-col justify-between">
         <div>
-          <div className="text-xs text-accent font-medium">{c.storyTitle}</div>
-          <div className="font-bold text-base mt-0.5">{c.concept}</div>
-          <p className="text-xs text-secondary mt-1 leading-relaxed" style={{ display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{c.explanation.slice(0, 56)}…</p>
+          <div className="font-bold text-base text-ink">寓言 · {c.storyTitle}</div>
+          <p className="text-xs text-secondary mt-1.5 leading-relaxed" style={{ display: '-webkit-box', WebkitLineClamp: 3, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{c.story}</p>
         </div>
-        <span className="text-[11px] text-muted mt-2">读寓言 · 懂概念 →</span>
+        <span className="text-[11px] text-muted mt-2">读故事 · 猜概念 →</span>
       </div>
     );
   }

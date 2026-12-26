@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import { Download, Upload, Shield, Trash2 } from 'lucide-react';
 import { db } from '../../db/database';
-import { PageHeader } from '../../components/Shared';
+import { PageHeader, confirmDialog } from '../../components/Shared';
 import { useApp } from '../../context/AppContext';
 import { buildBackup, restoreBackup, validateBackup, type BackupPayload } from '../../services/data/backup';
 
@@ -107,7 +107,7 @@ export default function DataSettingsPage() {
               onClick={async () => {
                 const parsed = parseAndValidate(restoreText);
                 if (!parsed) return;
-                if (mode === 'replace' && !window.confirm('覆盖恢复将清空备份中包含的数据表的现有记录。确认继续？')) return;
+                if (mode === 'replace' && !(await confirmDialog({ title: '覆盖恢复数据？', message: '覆盖恢复将清空备份中所含数据表的现有记录（AI 与搜索渠道的 Key 仍保留本机值）。确认继续？', confirmText: '继续覆盖', destructive: true }))) return;
                 try {
                   const res = await restoreBackup(parsed, mode);
                   await refreshSettings();
@@ -129,7 +129,7 @@ export default function DataSettingsPage() {
           <button
             className="btn-ghost px-4 py-2 text-cinnabar"
             onClick={async () => {
-              if (!window.confirm('确定清除全部学习记录、训练报告、错题、收藏与每日生成内容？此操作不可撤销（建议先导出备份）。')) return;
+              if (!(await confirmDialog({ title: '清除全部学习数据？', message: '将清除学习记录、训练报告、错题、收藏与每日生成内容，此操作不可撤销（建议先导出备份）。AI 与搜索渠道配置会保留。', confirmText: '确认清空', destructive: true }))) return;
               await Promise.all([db.timerSessions.clear(), db.studyRecords.clear(), db.wrongQuestions.clear(), db.favorites.clear(), db.dailyContents.clear(), db.tasks.clear()]);
               toast('学习数据已清空，渠道配置已保留');
             }}

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { X, ExternalLink, Heart } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import pkg from '../../package.json';
@@ -36,6 +36,105 @@ export function Modal({
           )}
         </div>
         <div className="px-5 py-4 overflow-y-auto prose-zh">{children}</div>
+      </div>
+    </div>
+  );
+}
+
+export interface ConfirmOptions {
+  title: string;
+  message: string;
+  confirmText?: string;
+  cancelText?: string;
+  /** 危险/不可逆操作：确认按钮使用朱砂红角色而非主色蓝，取消按钮默认获得焦点 */
+  destructive?: boolean;
+}
+
+type ConfirmListener = (opts: ConfirmOptions | null) => void;
+const confirmListeners = new Set<ConfirmListener>();
+let activeConfirm: ConfirmOptions | null = null;
+let activeResolver: ((value: boolean) => void) | null = null;
+
+function settleConfirm(value: boolean) {
+  const resolve = activeResolver;
+  activeResolver = null;
+  activeConfirm = null;
+  confirmListeners.forEach((fn) => fn(null));
+  resolve?.(value);
+}
+
+/** 应用内中文确认框（替代 window.confirm），返回 Promise<boolean>。 */
+export function confirmDialog(opts: ConfirmOptions): Promise<boolean> {
+  if (activeResolver) settleConfirm(false);
+  activeConfirm = opts;
+  confirmListeners.forEach((fn) => fn(opts));
+  return new Promise<boolean>((resolve) => {
+    activeResolver = resolve;
+  });
+}
+
+export function ConfirmDialogHost() {
+  const [req, setReq] = useState<ConfirmOptions | null>(activeConfirm);
+  const cardRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const listener: ConfirmListener = (next) => setReq(next);
+    confirmListeners.add(listener);
+    if (activeConfirm) setReq(activeConfirm);
+    const onKey = (e: KeyboardEvent) => {
+      if (!activeConfirm) return;
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        settleConfirm(false);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => {
+      confirmListeners.delete(listener);
+      window.removeEventListener('keydown', onKey);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!req) return;
+    const t = setTimeout(() => cardRef.current?.focus({ preventScroll: true }), 20);
+    return () => clearTimeout(t);
+  }, [req]);
+
+  if (!req) return null;
+  return (
+    <div
+      className="backdrop-enter fixed inset-0 z-[80] flex items-center justify-center bg-black/40 backdrop-blur-[2px] px-7"
+      onClick={(e) => {
+        e.stopPropagation();
+        settleConfirm(false);
+      }}
+      data-testid="confirm-dialog-backdrop"
+    >
+      <div
+        role="alertdialog"
+        aria-modal="true"
+        aria-label={req.title}
+        ref={cardRef}
+        tabIndex={-1}
+        data-testid="confirm-dialog"
+        className="alert-enter bg-surface text-ink w-full max-w-[330px] rounded-[26px] p-5 shadow-2xl border border-line outline-none"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <h3 className="t-body font-semibold text-center">{req.title}</h3>
+        <p className="t-subhead text-secondary text-center mt-2 leading-relaxed">{req.message}</p>
+        <div className="grid grid-cols-2 gap-2.5 mt-5">
+          <button type="button" className="btn-ghost min-h-[44px] t-subhead font-medium" onClick={() => settleConfirm(false)}>
+            {req.cancelText || '取消'}
+          </button>
+          <button
+            type="button"
+            className={`${req.destructive ? 'btn-destructive' : 'btn-primary'} t-subhead font-semibold`}
+            onClick={() => settleConfirm(true)}
+          >
+            {req.confirmText || '确认'}
+          </button>
+        </div>
       </div>
     </div>
   );

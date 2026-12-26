@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { CheckCircle2, XCircle, ShieldCheck, AlertTriangle } from 'lucide-react';
 import { useDailyModule } from '../../hooks/useDailyModule';
 import { DailyModuleShell } from '../../components/ModuleShell';
@@ -7,46 +7,27 @@ import { useApp } from '../../context/AppContext';
 import { addWrongQuestion, recordStudy } from '../../services/userData';
 import type { LogicQuestionContent } from '../../types';
 import { WrongList } from './IdiomPage';
-import { SimpleContentHistory } from './FablePage';
-
-function HistoryLogicDetail({ content: c }: { content: any }) {
-  const [reveal, setReveal] = useState(false);
-  return (
-    <div className="space-y-2">
-      <p className="text-ink leading-relaxed">{c.stem}</p>
-      <div className="space-y-1">
-        {(c.options || []).map((o: any) => (
-          <div key={o.key} className="bg-soft rounded-lg p-2"><strong className="mr-2">{o.key}.</strong>{o.text}</div>
-        ))}
-      </div>
-      {!reveal ? (
-        <button className="btn-accent-soft px-3 py-1.5" onClick={() => setReveal(true)}>查看正确答案与解析</button>
-      ) : (
-        <div className="space-y-2 bg-soft rounded-lg p-3">
-          <div className="font-semibold text-accent">正确答案：{c.correctAnswer}</div>
-          <p className="text-secondary">{c.reasoning}</p>
-          <p className="text-muted">技巧：{c.tip}</p>
-        </div>
-      )}
-    </div>
-  );
-}
 
 type LogicWithCheck = LogicQuestionContent & { selfCheck?: { passed: boolean; independentAnswer: string; comment: string; attempts: number } };
 
 export default function LogicPage() {
   const m = useDailyModule('logic');
   const { toast } = useApp();
-  const [tab, setTab] = useState<'today' | 'wrong' | 'history'>('today');
+  const [view, setView] = useState<'main' | 'wrong'>('main');
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
   const [submitted, setSubmitted] = useState(false);
+
+  useEffect(() => { setSelectedKey(null); setSubmitted(false); }, [m.record?.id]);
 
   const runGen = async () => {
     setSelectedKey(null);
     setSubmitted(false);
     try {
       const r = await m.run({ forceRefresh: Boolean(m.record) });
-      if (r) toast('今日逻辑训练题已生成并完成答案自检');
+      if (r) {
+        setView('main');
+        toast('今日逻辑训练题已生成并完成答案自检');
+      }
     } catch (e: any) {
       toast(`逻辑题生成失败：${String(e.message).slice(0, 90)}`);
     }
@@ -67,15 +48,17 @@ export default function LogicPage() {
       onGenerate={runGen}
       favoriteTitle={c ? `逻辑题：${c.type}（${c.difficulty}）` : undefined}
       favoriteSubtitle={c?.stem.slice(0, 40)}
-      extraHeaderActions={
-        <div className="ml-auto flex gap-1.5">
-          <button className={`px-2.5 py-1 rounded-full text-xs ${tab === 'today' ? 'bg-accent' : 'btn-ghost'}`} onClick={() => setTab('today')}>今日一题</button>
-          <button className={`px-2.5 py-1 rounded-full text-xs ${tab === 'wrong' ? 'bg-accent' : 'btn-ghost'}`} onClick={() => setTab('wrong')}>错题本</button>
-          <button className={`px-2.5 py-1 rounded-full text-xs ${tab === 'history' ? 'bg-accent' : 'btn-ghost'}`} onClick={() => setTab('history')}>历史</button>
-        </div>
-      }
+      viewTabs={[{ id: 'main', label: '逻辑练习' }, { id: 'wrong', label: '错题本' }]}
+      activeView={view}
+      onViewChange={(v) => setView(v as 'main' | 'wrong')}
+      historyCount={m.historyCount}
+      isViewingHistory={m.isViewingHistory}
+      prevHistoryId={m.prevHistoryId}
+      nextHistoryId={m.nextHistoryId}
+      onSelectHistory={(id) => { if (!id) return; m.viewHistory(id); setView('main'); }}
+      onBackToLatest={() => { m.viewHistory(null); setView('main'); }}
     >
-      {tab === 'today' && c && m.record && (
+      {view === 'main' && c && m.record && (
         <div className="space-y-3">
           <div className="surface-card p-5">
             <div className="flex flex-wrap items-center gap-2 mb-3">
@@ -177,14 +160,7 @@ export default function LogicPage() {
           )}
         </div>
       )}
-      {tab === 'wrong' && <WrongList moduleId="logic" />}
-      {tab === 'history' && (
-        <SimpleContentHistory
-          moduleId="logic"
-          renderSummary={(content: any) => ({ title: `${content.type}（${content.difficulty}）`, body: content.stem, sub: content.abilityTested })}
-          renderDetail={(content: any) => <HistoryLogicDetail content={content} />}
-        />
-      )}
+      {view === 'wrong' && <WrongList moduleId="logic" />}
     </DailyModuleShell>
   );
 }

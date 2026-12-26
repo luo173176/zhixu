@@ -3,7 +3,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { Star, Trash2, ChevronRight } from 'lucide-react';
 import { db } from '../../db/database';
 import type { TimerSessionRecord } from '../../types';
-import { Badge } from '../../components/Shared';
+import { Badge, confirmDialog } from '../../components/Shared';
 
 export function formatDuration(ms: number): string {
   const totalSec = Math.max(0, Math.floor(ms / 1000));
@@ -97,7 +97,7 @@ export function TimerReportsList({ compact = false, onOpen }: { compact?: boolea
                   aria-label="删除训练记录"
                   className="p-1.5 rounded-full btn-ghost"
                   onClick={async () => {
-                    if (window.confirm('确定删除这条训练记录吗？关联的学习记录也会同步移除。')) {
+                    if (await confirmDialog({ title: '删除训练记录？', message: '确定删除这条训练记录吗？关联的学习记录也会同步移除，此操作不可撤销。', confirmText: '删除', destructive: true })) {
                       await db.transaction('rw', db.timerSessions, db.studyRecords, async () => {
                         await db.timerSessions.delete(s.id);
                         await db.studyRecords.filter((r) => r.refId === s.id).delete();

@@ -6,12 +6,11 @@ import { Badge } from '../../components/Shared';
 import { useApp } from '../../context/AppContext';
 import { INTERVIEW_TOPICS } from '../../services/scheduler/topicBank';
 import type { InterviewContent } from '../../types';
-import { SimpleContentHistory } from './FablePage';
 
 export default function InterviewPage() {
   const m = useDailyModule('interview');
   const { toast, pushRoute } = useApp();
-  const [tab, setTab] = useState<'today' | 'types' | 'history'>('today');
+  const [view, setView] = useState<'main' | 'types'>('main');
   const [notesOpen, setNotesOpen] = useState(false);
   const [notes, setNotes] = useState('');
   const { kvGet, kvSet } = requireDbKv();
@@ -32,7 +31,7 @@ export default function InterviewPage() {
           : undefined,
       });
       if (r) {
-        setTab('today');
+        setView('main');
         setNotes((await kvGet<string>('interview_notes_' + r.content.content.topicTitle, '')) || '');
         toast(useSearch ? '已结合联网检索的真实政策资料生成面试教学' : '面试教学已生成');
       }
@@ -56,15 +55,17 @@ export default function InterviewPage() {
       onGenerate={() => runGen(true)}
       favoriteTitle={c ? `面试教学：${c.topicTitle}` : undefined}
       favoriteSubtitle={c?.skillTip}
-      extraHeaderActions={
-        <div className="ml-auto flex gap-1.5">
-          <button className={`px-2.5 py-1 rounded-full text-xs ${tab === 'today' ? 'bg-accent' : 'btn-ghost'}`} onClick={() => setTab('today')}>今日教学</button>
-          <button className={`px-2.5 py-1 rounded-full text-xs ${tab === 'types' ? 'bg-accent' : 'btn-ghost'}`} onClick={() => setTab('types')}>六大题型</button>
-          <button className={`px-2.5 py-1 rounded-full text-xs ${tab === 'history' ? 'bg-accent' : 'btn-ghost'}`} onClick={() => setTab('history')}>历史</button>
-        </div>
-      }
+      viewTabs={[{ id: 'main', label: '教学正文' }, { id: 'types', label: '六大题型' }]}
+      activeView={view}
+      onViewChange={(v) => setView(v as 'main' | 'types')}
+      historyCount={m.historyCount}
+      isViewingHistory={m.isViewingHistory}
+      prevHistoryId={m.prevHistoryId}
+      nextHistoryId={m.nextHistoryId}
+      onSelectHistory={(id) => { if (!id) return; m.viewHistory(id); setView('main'); }}
+      onBackToLatest={() => { m.viewHistory(null); setView('main'); }}
     >
-      {tab === 'today' && c && (
+      {view === 'main' && c && (
         <div className="space-y-4">
           {/* Anchor navigation for long-form reading */}
           <div className="surface-card p-2.5 flex gap-1.5 overflow-x-auto no-scrollbar text-[11px]">
@@ -196,7 +197,7 @@ export default function InterviewPage() {
         </div>
       )}
 
-      {tab === 'types' && (
+      {view === 'types' && (
         <div className="space-y-4">
           <div className="surface-card p-4 text-xs text-secondary leading-relaxed">
             六大题型实战教学（破题切入、思路拓展、逻辑组织、语言表达）。「联网检索生成」会先搜索真实政策与案例资料再交给 AI 整理，避免虚构政策数据。
@@ -233,20 +234,6 @@ export default function InterviewPage() {
             ))}
           </div>
         </div>
-      )}
-      {tab === 'history' && (
-        <SimpleContentHistory
-          moduleId="interview"
-          renderSummary={(content: any) => ({ title: content.topicTitle, body: content.question, sub: content.interviewType })}
-          renderDetail={(content: any) => (
-            <div className="space-y-2 text-secondary">
-              <p><strong>题意分析：</strong>{content.questionAnalysis}</p>
-              <p><strong>破题示范：</strong>{(content.entryPoints || []).map((e: any) => e.openingDemo).join(' / ')}</p>
-              <p><strong>完整参考答案：</strong>{content.fullSampleAnswer}</p>
-              <p><strong>迁移方法：</strong>{content.transferableMethod}</p>
-            </div>
-          )}
-        />
       )}
     </DailyModuleShell>
   );
