@@ -146,7 +146,7 @@ export function UpdateCheckerCard() {
             <span className="text-muted shrink-0">GitHub 源</span>
             <input value={repoInput} onChange={(e) => { setRepoInput(e.target.value); savePrefs({ repoInput: e.target.value }); }} className="flex-1 px-2 py-1 font-mono text-[11px]" placeholder="owner/repo" />
           </div>
-          <p className="text-[10px] text-muted leading-relaxed">默认每天最多自动静默检查一次最新正式版；手动点击立即联网查询。版本号与发布说明来自 GitHub Releases API，应用下载和安装均由你确认后在外部浏览器完成，不会自动替换安装包。</p>
+          <p className="text-[11px] text-muted leading-relaxed">默认每天最多自动静默检查一次最新正式版；手动点击立即联网查询。版本号与发布说明来自 GitHub Releases API，应用下载和安装均由你确认后在外部浏览器完成，不会自动替换安装包。</p>
         </div>
       </details>
 

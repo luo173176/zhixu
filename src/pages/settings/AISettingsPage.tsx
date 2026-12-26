@@ -71,7 +71,7 @@ export default function AISettingsPage() {
 
             <div className="flex flex-wrap gap-1.5">
               {p.models.map((m) => (
-                <span key={m.id} className="text-[10px] bg-soft px-2 py-1 rounded-lg text-secondary font-mono">
+                <span key={m.id} className="text-[11px] bg-soft px-2 py-1 rounded-lg text-secondary font-mono">
                   {m.id}{m.supportsJson ? ' ·JSON' : ''}{m.supportsStream ? ' ·流式' : ''}
                 </span>
               ))}

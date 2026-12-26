@@ -210,15 +210,15 @@ function TopTimerCard({ session, onFinish }: { session: TimerSessionState; onFin
         </div>
         <div className="flex flex-col gap-1.5 shrink-0">
           {session.status !== 'running' ? (
-            <button className="btn-primary px-3.5 py-1.5 text-xs flex items-center gap-1 justify-center" onClick={() => timerController.startOrResume()}>
+            <button className="btn-primary !min-h-[36px] px-3.5 py-1.5 text-xs flex items-center gap-1 justify-center" onClick={() => timerController.startOrResume()}>
               <Play size={13} /> {session.status === 'idle' ? '开始' : '继续'}
             </button>
           ) : (
-            <button className="btn-ghost px-3.5 py-1.5 text-xs flex items-center gap-1 justify-center" onClick={() => timerController.pause()}>
+            <button className="btn-ghost !min-h-[36px] px-3.5 py-1.5 text-xs flex items-center gap-1 justify-center" onClick={() => timerController.pause()}>
               <Pause size={13} /> 暂停整场
             </button>
           )}
-          <button className="btn-ghost px-3.5 py-1.5 text-xs flex items-center gap-1 justify-center" onClick={onFinish}>
+          <button className="btn-ghost !min-h-[36px] px-3.5 py-1.5 text-xs flex items-center gap-1 justify-center" onClick={onFinish}>
             <Square size={12} /> 结束生成报告
           </button>
         </div>
@@ -368,7 +368,7 @@ function XingceWorkbench({
           </div>
           <div className="text-right">
             <div className="text-xl font-bold tabular-nums leading-tight">{formatHMS(curElapsed)}</div>
-            <div className="text-[10px] text-accent mt-0.5">
+            <div className="text-[11px] text-accent mt-0.5">
               {session.status === 'running' ? '● 正在累计' : session.status === 'paused' ? '已暂停' : '未开始'}
             </div>
           </div>
@@ -724,18 +724,18 @@ function ShenlunWorkbench({
             </div>
             <div className="text-right">
               <div className="text-2xl font-bold tabular-nums leading-tight">{formatHMS(curMs)}</div>
-              <div className="text-[10px] text-accent mt-0.5">{session.status === 'running' ? '● 计时中' : session.status === 'paused' ? '已暂停' : '未开始'}</div>
+              <div className="text-[11px] text-accent mt-0.5">{session.status === 'running' ? '● 计时中' : session.status === 'paused' ? '已暂停' : '未开始'}</div>
             </div>
           </div>
           {/* Compact horizontal visit chips so multiple entries stay visible on one screen */}
           <div className="mt-2 pt-2 border-t border-line flex items-center gap-1.5 overflow-x-auto no-scrollbar">
-            <span className="text-[10px] font-semibold text-secondary shrink-0">进入作答记录（共 {curVisits.length} 次）</span>
+            <span className="text-[11px] font-semibold text-secondary shrink-0">进入作答记录（共 {curVisits.length} 次）</span>
             <div className="flex items-center gap-1 shrink-0">
               {curVisits.map((seg, i) => {
                 const segLive = seg.leftAt ? seg.durationMs : getItemElapsedMs({ ...session, segments: [seg] }, curQ.id, clock);
                 const hm = (ms: number) => new Date(ms).toLocaleTimeString('zh-CN', { hour12: false, hour: '2-digit', minute: '2-digit' });
                 return (
-                  <span key={i} title={`第 ${i + 1} 次作答：${new Date(seg.enteredAt).toLocaleTimeString('zh-CN', { hour12: false })} ~ ${seg.leftAt ? new Date(seg.leftAt).toLocaleTimeString('zh-CN', { hour12: false }) : '进行中'}`} className="text-[10px] bg-surface rounded-md px-1.5 py-0.5 tabular-nums whitespace-nowrap text-secondary">
+                  <span key={i} title={`第 ${i + 1} 次作答：${new Date(seg.enteredAt).toLocaleTimeString('zh-CN', { hour12: false })} ~ ${seg.leftAt ? new Date(seg.leftAt).toLocaleTimeString('zh-CN', { hour12: false }) : '进行中'}`} className="text-[11px] bg-surface rounded-md px-1.5 py-0.5 tabular-nums whitespace-nowrap text-secondary">
                     #{i + 1} {hm(seg.enteredAt)}~{seg.leftAt ? hm(seg.leftAt) : '进行中'} · {formatHMS(segLive)}
                   </span>
                 );
@@ -764,7 +764,7 @@ function ShenlunWorkbench({
                   <span className="opacity-70 text-xs w-4">{idx + 1}.</span>
                   <span className="truncate">{q.name}</span>
                 </div>
-                <div className="text-[10px] opacity-80 mt-0.5">
+                <div className="text-[11px] opacity-80 mt-0.5">
                   {q.score}分 · 建议{Math.round(q.suggestedSeconds / 60)}分 · 已进入{visitCount}次{overtime ? ' · 已超建议' : ''}
                 </div>
               </div>
@@ -951,7 +951,7 @@ function FreeWorkbench({ session, onNew, onFinish }: { session: TimerSessionStat
                   <div className={`text-xl font-bold tabular-nums ${t.mode === 'countdown' && ms >= targetMs ? 'text-cinnabar' : ''}`}>
                     {t.mode === 'countdown' ? `剩 ${formatHMS(remaining)}` : formatHMS(ms)}
                   </div>
-                  {t.mode === 'countdown' && <div className="text-[10px] text-muted">已用 {formatHMS(ms)}</div>}
+                  {t.mode === 'countdown' && <div className="text-[11px] text-muted">已用 {formatHMS(ms)}</div>}
                 </div>
               </div>
               <div className="mt-3 flex flex-wrap gap-2 text-xs">

@@ -157,7 +157,7 @@ export default function InterviewPage() {
                 <Copy size={13} /> 复制
               </button>
             </div>
-            <div className="space-y-3 text-[15px] leading-loose font-serif-zh text-ink bg-soft rounded-2xl p-5">
+            <div className="space-y-3 t-body font-serif-zh text-ink bg-soft rounded-2xl p-5">
               {c.fullSampleAnswer.split(/\n+/).filter(Boolean).map((para, i) => <p key={i}>{para}</p>)}
             </div>
           </section>

@@ -28,7 +28,7 @@ export function TaskProgressBox({ task, onCancel }: { task: TaskRecord; onCancel
       {last?.detail && <p className="text-[11px] text-muted mt-1 break-words">{last.detail}</p>}
       <div className="mt-3 flex flex-wrap gap-1.5">
         {task.steps.slice(-6).map((s, idx) => (
-          <span key={idx} className="text-[10px] px-2 py-0.5 rounded bg-soft text-secondary">
+          <span key={idx} className="text-[11px] px-2 py-0.5 rounded bg-soft text-secondary">
             {new Date(s.at).toLocaleTimeString('zh-CN', { hour12: false })} · {TASK_STATUS_LABELS[s.status]}
           </span>
         ))}

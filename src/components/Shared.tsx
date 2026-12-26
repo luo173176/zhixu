@@ -18,19 +18,20 @@ export function Modal({
 }) {
   if (!open) return null;
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 backdrop-blur-sm p-4" onClick={onClose}>
+    <div className="backdrop-enter fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/35 backdrop-blur-[2px] p-0 sm:p-4" onClick={onClose}>
       <div
-        className={`bg-surface text-ink w-full ${wide ? 'max-w-xl' : 'max-w-md'} rounded-3xl shadow-2xl max-h-[88dvh] flex flex-col overflow-hidden border border-line`}
+        className={`sheet-enter bg-surface text-ink w-full ${wide ? 'sm:max-w-xl' : 'sm:max-w-md'} rounded-t-[28px] sm:rounded-[28px] shadow-2xl max-h-[88dvh] flex flex-col overflow-hidden border border-line`}
         onClick={(e) => e.stopPropagation()}
         role="dialog"
         aria-modal="true"
         aria-label={title}
       >
-        <div className="flex items-center justify-between px-5 py-4 border-b border-line">
-          <h3 className="text-lg font-semibold">{title}</h3>
+        <div className="w-9 h-1.5 rounded-full mx-auto mt-2.5 mb-1 shrink-0" style={{ backgroundColor: 'var(--line)' }} aria-hidden="true" />
+        <div className="flex items-center justify-between px-5 py-3 border-b border-line">
+          <h3 className="t-headline">{title}</h3>
           {onClose && (
-            <button onClick={onClose} aria-label="关闭弹窗" className="p-1.5 rounded-full btn-ghost">
-              <X size={18} />
+            <button onClick={onClose} aria-label="关闭弹窗" className="icon-btn">
+              <X size={20} />
             </button>
           )}
         </div>
@@ -54,14 +55,14 @@ export function Badge({ children, tone = 'soft' }: { children: React.ReactNode; 
 
 export function PageHeader({ title, subtitle, onBack, right }: { title: string; subtitle?: string; onBack?: () => void; right?: React.ReactNode }) {
   return (
-    <header className="sticky top-0 z-20 backdrop-blur-md border-b border-line px-4 py-3 flex items-center gap-3" style={{ backgroundColor: 'color-mix(in srgb, var(--bg) 88%, transparent)' }}>
+    <header className="glass-bar sticky top-0 z-20 px-4 py-2 flex items-center gap-2 border-b border-line">
       {onBack && (
-        <button onClick={onBack} aria-label="返回" className="btn-ghost px-3 py-1.5 text-sm shrink-0">
-          ← 返回
+        <button onClick={onBack} aria-label="返回" className="btn-ghost px-3 min-h-[40px] text-sm flex items-center gap-0.5 shrink-0">
+          ‹ 返回
         </button>
       )}
       <div className="flex-1 min-w-0">
-        <h1 className="text-xl font-bold tracking-tight truncate">{title}</h1>
+        <h1 className="text-[19px] font-bold tracking-tight truncate">{title}</h1>
         {subtitle && <p className="text-xs text-secondary mt-0.5 truncate">{subtitle}</p>}
       </div>
       {right}
@@ -79,9 +80,9 @@ export function FavoriteButton({ active, onClick, label = '收藏' }: { active: 
         e?.stopPropagation?.();
         onClick(e);
       }}
-      className={`p-2 rounded-full transition ${active ? 'bg-cinnabar-soft text-cinnabar' : 'btn-ghost'}`}
+      className={`icon-btn transition ${active ? 'bg-cinnabar-soft text-cinnabar' : 'bg-soft text-secondary'}`}
     >
-      <Heart size={16} fill={active ? 'currentColor' : 'none'} />
+      <Heart size={18} fill={active ? 'currentColor' : 'none'} />
     </button>
   );
 }

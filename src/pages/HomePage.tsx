@@ -138,7 +138,7 @@ export default function HomePage() {
           <button onClick={() => setEditMode(!editMode)} className={`px-3 py-1.5 rounded-full text-xs font-medium ${editMode ? 'bg-accent' : 'btn-ghost'}`} data-testid="home-edit-toggle">
             {editMode ? '完成' : '调整卡片'}
           </button>
-          <button onClick={toggleTheme} aria-label="切换深浅色模式" className="btn-ghost p-2 rounded-full" data-testid="theme-toggle">
+          <button onClick={toggleTheme} aria-label="切换深浅色模式" className="icon-btn bg-surface border border-line" data-testid="theme-toggle">
             {resolvedTheme === 'dark' ? <Sun size={16} /> : <Moon size={16} />}
           </button>
         </div>
@@ -147,7 +147,7 @@ export default function HomePage() {
       {/* Daily learning progress strip */}
       <div className="surface-card p-4 mb-5">
         <div className="flex items-center justify-between text-xs">
-          <span className="font-semibold flex items-center gap-1.5"><Sparkles size={14} className="text-accent" /> 今日学习进度</span>
+          <span className="font-semibold flex items-center gap-1.5 text-ink"><Sparkles size={15} className="text-secondary" /> 今日学习进度</span>
           <span className="text-accent font-semibold">{todayDoneModules}/6 模块今日已学</span>
         </div>
         <div className="h-1.5 rounded-full bg-soft mt-2.5 overflow-hidden">
@@ -183,7 +183,7 @@ export default function HomePage() {
           return (
             <article
               key={id}
-              className={`sticker sticker-float-${idx % 3} ${styleCls} ${isHiddenCard ? 'opacity-45 border-dashed' : ''}`}
+              className={`sticker ${styleCls} ${isHiddenCard ? 'opacity-45 border-dashed' : ''}`}
               onClick={() => openModule(id)}
               data-testid={`sticker-${id}`}
               role="button"
@@ -193,11 +193,11 @@ export default function HomePage() {
             >
               <div className="flex items-start justify-between gap-1.5 mb-2">
                 <div className="flex items-center gap-2 min-w-0">
-                  <span className="p-1 rounded-xl bg-accent-soft text-accent shrink-0"><Icon size={15} /></span>
+                  <span className="p-1.5 rounded-xl bg-soft text-ink shrink-0"><Icon size={16} strokeWidth={2.1} /></span>
                   <div className="min-w-0">
                     <h2 className="font-bold text-[15px] leading-tight whitespace-nowrap">{MODULE_NAMES[id]}</h2>
                     {id !== 'timer' && (
-                      <div className="text-[10px] text-muted mt-0.5 whitespace-nowrap">
+                      <div className="text-[11px] text-muted mt-0.5 whitespace-nowrap">
                         {rec ? (isToday ? '今日内容' : `最近 ${rec.dateKey.slice(5)}`) : '今日未生成'}
                       </div>
                     )}
@@ -220,20 +220,6 @@ export default function HomePage() {
                   )}
                 </div>
               </div>
-              {!editMode && MODULE_CAPABILITIES[id].ai && (
-                <div className="absolute bottom-2.5 right-2.5 z-10 flex items-center gap-0.5 bg-surface rounded-full shadow-sm px-0.5 py-0.5 border border-line" onClick={(e) => e.stopPropagation()}>
-                  {rec && <StickerFav moduleId={id} record={rec} />}
-                  <button
-                    aria-label={`刷新${MODULE_NAMES[id]}`}
-                    className="p-1.5 rounded-full hover:bg-soft text-secondary"
-                    disabled={isBusy}
-                    onClick={(e) => refreshModule(id, e)}
-                  >
-                    <RefreshCw size={13} className={isBusy ? 'animate-spin text-accent' : ''} />
-                  </button>
-                </div>
-              )}
-
               {activeTask && (
                 <div className="mb-2">
                   <LiveStatusPill text={`${activeTask.status === 'searching' ? '搜索中' : activeTask.status === 'verifying' ? '核验来源' : activeTask.status === 'generating' ? 'AI 生成中' : activeTask.status === 'reviewing' ? '质量审核' : '排队中'}`} />
@@ -250,8 +236,22 @@ export default function HomePage() {
                 liveTimerMs={liveTimerMs}
                 logicStudyDone={id === 'logic' ? (todayStudy || []).filter((r) => r.moduleId === 'logic' && rec && r.refId === rec.id).map((r) => r.summary).join(' ') : ''}
                 onQuickStart={quickStartTimer}
-
               />
+
+              {!editMode && id !== 'timer' && MODULE_CAPABILITIES[id].ai && (
+                <div className="sticker-footer text-xs" onClick={(e) => e.stopPropagation()}>
+                  <button
+                    aria-label={`刷新${MODULE_NAMES[id]}`}
+                    className="inline-flex items-center gap-1.5 text-accent font-medium min-h-[40px] px-2 rounded-xl disabled:opacity-50"
+                    disabled={isBusy}
+                    onClick={(e) => refreshModule(id, e)}
+                  >
+                    <RefreshCw size={14} className={isBusy ? 'animate-spin' : ''} />
+                    刷新
+                  </button>
+                  {rec && <StickerFav moduleId={id} record={rec} />}
+                </div>
+              )}
             </article>
           );
         })}
@@ -277,22 +277,22 @@ function StickerFav({ moduleId, record }: { moduleId: ModuleId; record: DailyCon
   return (
     <button
       aria-label={`收藏${MODULE_NAMES[moduleId]}卡片`}
-      className={`p-1.5 rounded-full ${fav ? 'text-cinnabar bg-cinnabar-soft' : 'text-secondary hover:bg-soft'}`}
+      className={`inline-flex items-center gap-1 min-h-[40px] px-2.5 rounded-xl text-xs font-medium ${fav ? 'text-cinnabar bg-cinnabar-soft' : 'text-secondary bg-soft'}`}
       onClick={async () => {
         const nowFav = await toggleFavorite(moduleId, record.id, `${MODULE_NAMES[moduleId]} · ${record.dateKey}`, record.dateKey, record.content);
         toast(nowFav ? '已收藏今日卡片内容' : '已取消收藏');
       }}
     >
       <Heart size={14} fill={fav ? 'currentColor' : 'none'} />
+      {fav ? '已收藏' : '收藏'}
     </button>
   );
 }
 
-function EmptySticker({ hint, actionLabel = '点击生成' }: { hint: string; actionLabel?: string }) {
+function EmptySticker({ hint }: { hint: string; actionLabel?: string }) {
   return (
-    <div className="flex-1 flex flex-col justify-between mt-1">
+    <div className="flex-1 flex flex-col justify-between mt-1 pb-1">
       <p className="text-xs text-muted leading-relaxed">{hint}</p>
-      <span className="text-xs font-semibold text-accent mt-3">{actionLabel} →</span>
     </div>
   );
 }
@@ -329,9 +329,9 @@ function StickerBody({
           )}
           <p className="text-[11px] text-muted mt-1">行测题型独立计时 / 申论逐题独立计时 / 自由计时</p>
         </div>
-        <div className="flex gap-2 mt-3" onClick={(e) => e.stopPropagation()}>
-          <button className="btn-primary flex-1 py-2 text-xs" data-testid="quick-start-xingce" onClick={(e) => onQuickStart('xingce', e)}>开始行测</button>
-          <button className="btn-accent-soft flex-1 py-2 text-xs" data-testid="quick-start-shenlun" onClick={(e) => onQuickStart('shenlun', e)}>开始申论</button>
+        <div className="flex flex-col gap-2 mt-3" onClick={(e) => e.stopPropagation()}>
+          <button className="btn-primary w-full !min-h-[40px] py-1.5 text-xs" data-testid="quick-start-xingce" onClick={(e) => onQuickStart('xingce', e)}>开始行测</button>
+          <button className="btn-accent-soft w-full !min-h-[40px] py-1.5 text-xs" data-testid="quick-start-shenlun" onClick={(e) => onQuickStart('shenlun', e)}>开始申论</button>
         </div>
       </div>
     );
@@ -353,7 +353,7 @@ function StickerBody({
           <div className="font-serif-zh font-bold text-base leading-snug">{c.words.slice(0, 2).join(' · ')}</div>
           <p className="text-[11px] text-secondary mt-1.5 leading-relaxed line-clamp-2" style={{ display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{c.coreDifference}</p>
         </div>
-        <div className="text-[10px] text-accent bg-accent-soft rounded-lg px-2 py-1 mt-2 truncate pr-14">快练：{c.quiz.stem.slice(0, 22)}…</div>
+        <div className="text-[11px] text-accent bg-accent-soft rounded-lg px-2 py-1 mt-2 truncate pr-14">快练：{c.quiz.stem.slice(0, 22)}…</div>
       </div>
     );
   }
@@ -387,7 +387,7 @@ function StickerBody({
           <div className="font-bold text-base mt-0.5">{c.concept}</div>
           <p className="text-xs text-secondary mt-1 leading-relaxed" style={{ display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{c.explanation.slice(0, 56)}…</p>
         </div>
-        <span className="text-[10px] text-muted mt-2">读寓言 · 懂概念 →</span>
+        <span className="text-[11px] text-muted mt-2">读寓言 · 懂概念 →</span>
       </div>
     );
   }
@@ -397,10 +397,10 @@ function StickerBody({
     return (
       <div className="flex-1 flex flex-col justify-between">
         <div>
-          <div className="flex gap-1.5 text-[10px] text-accent mb-1"><span>{c.type}</span>·<span>{c.difficulty}</span></div>
+          <div className="flex gap-1.5 text-[11px] text-accent mb-1"><span>{c.type}</span>·<span>{c.difficulty}</span></div>
           <p className="text-xs font-medium leading-relaxed text-ink" style={{ display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{c.stem}</p>
         </div>
-        <span className={`text-[10px] mt-2 font-medium ${logicStudyDone ? 'text-accent' : 'text-muted'}`}>
+        <span className={`text-[11px] mt-2 font-medium ${logicStudyDone ? 'text-accent' : 'text-muted'}`}>
           {logicStudyDone ? `完成状态：${logicStudyDone.includes('答对') ? '已作答（答对）' : '已作答（答错，待复习）'} · 查看解析 →` : '完成状态：未作答 · 去挑战 →'}
         </span>
       </div>

@@ -98,7 +98,7 @@ export default function StudyPage() {
                   <Badge tone="soft">{MODULE_NAMES[r.moduleId]}</Badge>
                   <p className="text-ink mt-1">{r.summary}</p>
                 </div>
-                <span className="text-[10px] text-muted shrink-0">{new Date(r.createdAt).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' })}</span>
+                <span className="text-[11px] text-muted shrink-0">{new Date(r.createdAt).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' })}</span>
               </div>
             ))}
           </div>

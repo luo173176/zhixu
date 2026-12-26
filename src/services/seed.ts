@@ -33,7 +33,7 @@ export const DEFAULT_XINGCE_CATEGORIES: XingceCategory[] = [
 
 export function defaultSettings(): AppSettings {
   return {
-    theme: 'light',
+    theme: 'system',
     defaultAIModuleModels: {
       timer: { fallbackProviderIds: [], onDemandSearch: false },
       idiom: { fallbackProviderIds: [], onDemandSearch: false },

@@ -90,7 +90,7 @@ export default function LogicPage() {
                 <span className="inline-flex items-center gap-1 text-[11px] text-cinnabar"><AlertTriangle size={13} /> 自检未完全一致，请审慎参考解析</span>
               )}
             </div>
-            <p className="text-[15px] leading-loose text-ink font-medium" data-testid="logic-stem">{c.stem}</p>
+            <p className="t-body leading-relaxed text-ink font-medium" data-testid="logic-stem">{c.stem}</p>
 
             <div className="mt-5 space-y-2.5">
               {c.options.map((opt) => {

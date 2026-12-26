@@ -91,7 +91,7 @@ function Shell() {
       {showMiniTimer && timerState && (
         <button
           onClick={() => pushRoute({ name: 'module', moduleId: 'timer' })}
-          className="fixed bottom-[78px] left-1/2 -translate-x-1/2 z-30 btn-primary px-4 py-2 rounded-full text-xs shadow-xl flex items-center gap-2 tabular-nums"
+          className="fixed bottom-[86px] left-1/2 -translate-x-1/2 z-40 btn-primary px-4 min-h-[40px] rounded-full text-xs shadow-xl flex items-center gap-2 tabular-nums"
           data-testid="mini-running-timer"
         >
           <span className="w-2 h-2 rounded-full bg-current live-dot inline-block" />
@@ -99,9 +99,9 @@ function Shell() {
         </button>
       )}
 
-      {/* Bottom four-tab navigation */}
-      <nav className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[640px] z-40 bg-surface border-t border-line bottom-nav-safe" data-testid="bottom-nav">
-        <div className="grid grid-cols-4 py-1.5">
+      {/* Floating glass bottom four-tab navigation (functional layer only) */}
+      <nav className="tab-bar-float glass-bar bottom-nav-safe" data-testid="bottom-nav" aria-label="底部导航">
+        <div className="grid grid-cols-4 px-1.5 py-1">
           {tabs.map((t) => {
             const Icon = t.icon;
             const active = tab === t.id && !stackedView;
@@ -109,8 +109,9 @@ function Shell() {
               <button
                 key={t.id}
                 onClick={() => setTab(t.id)}
-                className={`flex flex-col items-center justify-center py-1.5 gap-0.5 text-xs transition ${active ? 'text-accent font-bold' : 'text-muted'}`}
+                className={`flex flex-col items-center justify-center py-1.5 min-h-[52px] gap-0.5 text-xs rounded-2xl transition ${active ? 'tab-item-active font-semibold' : 'text-muted'}`}
                 aria-label={t.label}
+                aria-current={active ? 'page' : undefined}
                 data-testid={`nav-${t.id}`}
               >
                 <div className="relative">
@@ -128,7 +129,7 @@ function Shell() {
 
       {/* Toast */}
       {toastMsg && (
-        <div className="fixed bottom-24 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-2xl text-xs shadow-2xl max-w-[90vw] text-center break-words" style={{ backgroundColor: 'var(--ink)', color: 'var(--bg)' }} role="status">
+        <div className="fixed bottom-24 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-2xl text-xs shadow-2xl max-w-[90vw] text-center break-words" style={{ backgroundColor: 'var(--ink)', color: 'var(--surface)' }} role="status">
           {toastMsg}
         </div>
       )}

@@ -88,7 +88,7 @@ export default function StatsPage() {
         <div className="flex items-end justify-between gap-1 h-32 px-1">
           {dayStats.map((d, idx) => (
             <div key={d.dk} className="flex-1 flex flex-col items-center justify-end h-full" title={`${d.dk}: ${d.minutes} 分钟`}>
-              {d.minutes > 0 && <span className="text-[9px] text-accent mb-0.5">{d.minutes}</span>}
+              {d.minutes > 0 && <span className="text-[11px] text-accent mb-0.5">{d.minutes}</span>}
               <div
                 className="w-full max-w-[22px] rounded-t-md bg-accent transition-all"
                 style={{ height: `${Math.max(3, (d.minutes / maxMin) * 90)}px`, opacity: d.minutes > 0 ? 1 : 0.25 }}
@@ -97,7 +97,7 @@ export default function StatsPage() {
             </div>
           ))}
         </div>
-        <div className="flex justify-between text-[9px] text-muted mt-1.5 px-0.5">
+        <div className="flex justify-between text-[11px] text-muted mt-1.5 px-0.5">
           <span>{dayStats[0]?.label}</span>
           <span>{dayStats[dayStats.length - 1]?.label}</span>
         </div>

@@ -144,8 +144,8 @@ function NewsItemCard({ idx, item, record }: { idx: number; item: NewsReportCont
           客观新闻事实
           <span className="font-normal text-[11px] text-muted">基于对应检索资料整理</span>
         </div>
-        <p className="text-sm font-medium leading-relaxed mb-2.5">{item.summary}</p>
-        <p className="text-xs text-secondary leading-relaxed">{item.coreContent}</p>
+        <p className="text-base font-medium leading-relaxed mb-2.5">{item.summary}</p>
+        <p className="t-subhead text-secondary leading-relaxed">{item.coreContent}</p>
       </div>
 
       {/* AI interpretation */}

@@ -282,4 +282,29 @@ test.describe('知序 UI 端到端验收测试（Playwright + Edge）', () => {
     await expect(page.getByTestId('update-error-box')).toContainText('频率已达上限');
     await expect(page.getByRole('button', { name: '直接打开发布页' })).toBeVisible();
   });
+
+  test('Apple HIG 细节：悬浮玻璃 Tab Bar、aria-current、44px 图标按钮命中区与减弱动态效果模式', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/');
+    await closeOnboardingIfPresent(page);
+
+    const nav = page.getByTestId('bottom-nav');
+    await expect(nav).toBeVisible();
+    const box = await nav.boundingBox();
+    expect(box).toBeTruthy();
+    // Floating capsule does not touch side screen edges (12px margin)
+    expect(box!.x).toBeGreaterThanOrEqual(10);
+    expect(box!.y).toBeLessThan(915);
+
+    await expect(page.getByTestId('nav-home')).toHaveAttribute('aria-current', 'page');
+
+    // Theme toggle icon-only button on Home has >= 44x44 hit region
+    const themeBox = await page.getByTestId('theme-toggle').boundingBox();
+    expect(themeBox!.width).toBeGreaterThanOrEqual(44);
+    expect(themeBox!.height).toBeGreaterThanOrEqual(44);
+
+    await page.getByTestId('nav-study').click();
+    await expect(page.getByTestId('nav-study')).toHaveAttribute('aria-current', 'page');
+    await expect(page.getByTestId('nav-home')).not.toHaveAttribute('aria-current', 'page');
+  });
 });
