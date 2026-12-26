@@ -9,7 +9,7 @@ test-results/
 playwright-report/
 docs/real-api-verification.json
 releases/
-screenshots/
+/screenshots/
 *.log
 .tmp*
 .env
